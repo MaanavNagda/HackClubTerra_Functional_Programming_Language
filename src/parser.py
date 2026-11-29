@@ -213,14 +213,34 @@ class Parser:
             left = BinOp(op_tok.value, left, right, op_tok.line, op_tok.col) #left folding makes operations left-associative (1-2-3 = (1-2)-3), which helps with handling the order of addition and subtraction
         return left
 
-    #* and / binds together tighter, because they run inside the + & - function, so they get evaluated first, and only then is + & - evaluated, which is necessary as that is how bodmas works
-    #The actual function itself works in the same way as the addition function, except it evaluates it as * and / instead, as division is just multiplication of the reciprocal number, like how subtraction is just addition of the negative of the number.
+    #Multiplication, division, floor division, and remainder all share the same precedence level
+    #Each operand goes through parse_unary, so negative numbers can still appear on either side of these operators
     def parse_multiplicative(self):
-        left = self.parse_primary()
-        while self.peek().type in [TokenType.STAR, TokenType.SLASH]:
+        left = self.parse_unary()
+        while self.peek().type == TokenType.STAR or self.peek().type == TokenType.SLASH or self.peek().type == TokenType.FLOORDIV or self.peek().type == TokenType.REMAINDER:
             op_tok = self.advance()
-            right = self.parse_primary()
+            right = self.parse_unary()
             left = BinOp(op_tok.value, left, right, op_tok.line, op_tok.col)
+        return left
+
+    #unary minus sits between multiplication and power in the precedence chain
+    #This means -13 ** 14 becomes -(13 ** 14), so the result is negative. Parentheses change the base, so (-13) ** 14 includes the minus and gives a positive result
+    def parse_unary(self):
+        if self.peek().type == TokenType.MINUS:
+            tok = self.advance()
+            operand = self.parse_unary()
+            return BinOp("-", Number(0, tok.line, tok.col), operand, tok.line, tok.col)
+        return self.parse_power()
+
+    #Power binds tighter than multiplication, and is right-associative
+    #For example, 11**13**14 means 11**(13**14)
+    #The right side goes through parse_unary so negative exponents such as 11 ** -13 still parse correctly
+    def parse_power(self):
+        left = self.parse_primary()
+        if self.peek().type == TokenType.POWER:
+            op_tok  = self.advance()
+            right = self.parse_unary()
+            return BinOp(op_tok.value, left, right, op_tok.line, op_tok.col)
         return left
 
 
@@ -275,11 +295,6 @@ class Parser:
             body = self.parse_body()
             self.expect(TokenType.RBRACE)
             return Lambda(param, body, tok.line, tok.col)
-        #unary minus (like -14 or x * -1) now desugars to 0 - operand, so the evaluators don't see a brand new node type, and instead just see a regular subtraction.
-        #It only activates when an operand is expected, so "a - b" still parses as subtraction
-        if tok.type == TokenType.MINUS:
-            operand = self.parse_primary()
-            return BinOp("-", Number(0, tok.line, tok.col), operand,tok.line, tok.col)
         raise Exception(f"expected expression, got {tok} at line {tok.line}, col {tok.col}")
 
     #parse_primary first parses an atom, then folds any postfix dot operations into the expression

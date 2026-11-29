@@ -191,6 +191,23 @@ def apply_op(op, left, right):
         return left - right
     if op =="*":
         return left * right
+    #Power uses python's normal exponentiation semantics, including float and negative exponents
+    #Complex results are rejected for now, as Tau's numeric model currently only includes real integers and floats. They will be added later on
+    if op == "**":
+        result = left ** right
+        if isinstance(result, complex):
+            raise Exception(f"power produced a complex number {result}, which Tau does not support")
+        return result
+    #Floor division divides first then rounds downwards, so negative results move away from zero
+    if op == "//":
+        if right == 0:
+            raise Exception(f"division by 0 error")
+        return left //right
+    #Remainder is the infix form of the same operation exposed by the mod builtin
+    if op == "%":
+        if right == 0:
+            raise Exception(f"division by 0 error")
+        return left % right
     if op =="==":
         return left == right
     if op =="!=":

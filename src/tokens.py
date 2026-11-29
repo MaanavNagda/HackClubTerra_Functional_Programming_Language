@@ -29,6 +29,9 @@ class TokenType(Enum):
     STAR = auto() #*
     SLASH = auto() #/
     EQUALS = auto() #=
+    POWER = auto() #**
+    REMAINDER = auto() #%
+    FLOORDIV = auto()#//
 
     #comparison operators
     LT = auto()
@@ -89,6 +92,7 @@ SINGLE_CHAR_TOKENS = {
     '*': TokenType.STAR,
     '/': TokenType.SLASH,
     '=': TokenType.EQUALS,
+    "%": TokenType.REMAINDER,
     '(': TokenType.LPAREN,
     ')': TokenType.RPAREN,
     ">": TokenType.GT,
@@ -111,5 +115,7 @@ TWO_CHAR_TOKENS = {
     ">=": TokenType.GTE,
     "->": TokenType.APPLY, #function application operator
     "|>": TokenType.PIPE, #Pipeline operator
-    "++": TokenType.APPEND #Appending list operator
+    "++": TokenType.APPEND, #Appending list operator
+    "**": TokenType.POWER, #powers of numbers
+    "//": TokenType.FLOORDIV #floor division
 }
