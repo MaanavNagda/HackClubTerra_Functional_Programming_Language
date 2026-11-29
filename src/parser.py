@@ -13,7 +13,14 @@ RESERVED = {"print",
             "write!",
             "commit!",
             "map",
-            "filter"
+            "filter",
+            "abs",
+            "sqrt",
+            "floor",
+            "ceil",
+            "min",
+            "max",
+            "mod"
             }
 
 #names that only exist as x.names, never as plain -> or |>

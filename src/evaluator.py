@@ -1,6 +1,8 @@
 from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
 #Walks the AST that the parser produced, and then computes the values
 
+#Python's maths module gives us reliable numeric primitives, so Tau does not need to reimplement these by hand
+import math as maths
 
 
 #This is a runtime function value, and it captures the parameter, body, and environment when it is created
@@ -22,6 +24,15 @@ class Effect():
     def __init__(self, name, args):
         self.name = name
         self.args = args
+
+#the simple maths builtins only make sense on real numeric values
+#Booleans are rejected even though python treats them as numbers, because Tau treats True and False as separate values
+def require_maths_number(value, builtin_name):
+    if not isinstance(value, float) and not isinstance(value, int) or isinstance(value, bool):
+        raise Exception(f"{builtin_name} needs a number")
+    return value
+
+
 
 #A partial application - a builtin that has collected some, but not all of its arguments (map and filter are examples of thsi)
 class Partial():
@@ -55,11 +66,29 @@ class Partial():
                 if call_value(fn, x):
                     result.append(x)
             return result
+        #min, max, and mod collect their first argument before their second
+        #For mod, the first collected value is the number being divided and the second is the divisor
+        elif self.name == "min" or self.name == "max" or self.name == "mod":
+            left = require_maths_number(newArgs[0], self.name)
+            right = require_maths_number(newArgs[1], self.name)
+            if self.name == "min":
+                return min(left, right)
+            if self.name == "max":
+                return max(left, right)
+            if self.name == "mod":
+                if right == 0:
+                    raise Exception(f"division by 0 error")
+                return left % right
     
 
-#Builtins that take more than one argument - callign one returns a Partial instead of running, until enough args are collected
+#Builtins that take more than one argument - calling one returns a Partial instead of running, until enough args are collected
+#min, max, and mod each need two arguments, so they reuse the partial-application machinery built for map and filter
 BUILTIN_ARITY = {"<map>": 2,
-                 "<filter>": 2,}
+                 "<filter>": 2,
+                 "min":2,
+                 "max":2,
+                 "mod":2
+                 }
 
 
 #This is the builtins that every program starts with:
@@ -71,7 +100,14 @@ BUILTINS = {"print": Builtin("print"),
              "commit!": Builtin("commit!"),
              "<dot>": Builtin("<dot>"),
              "<map>": Builtin("<map>"),
-             "<filter>": Builtin("<filter>")
+             "<filter>": Builtin("<filter>"),
+             "abs": Builtin("abs"),
+             "sqrt": Builtin("sqrt"),
+             "floor":Builtin("floor"),
+             "ceil":Builtin("ceil"),
+             "min":Builtin("min"),
+             "max": Builtin("max"),
+             "mod":Builtin("mod")
             }
 
 #This runs the actual implementation of the builtin. It is shared with the machien so that both engines agree
@@ -96,6 +132,18 @@ def call_builtin(name, arg):
             return arg
         else:
             raise Exception("...")
+    #The unary math builtins finish immediately because they do not need to collect any more arguments
+    if name == "abs":
+        return abs(require_maths_number(arg, name))
+    if name == "sqrt":
+        value = require_maths_number(arg, name)
+        if value <0:
+            raise Exception(f"sqrt is for real non negative numbers only. Complex maths not integrated yet")
+        return maths.sqrt(value)
+    if name == "floor":
+        return maths.floor(require_maths_number(arg, name))
+    if name == "ceil":
+        return maths.ceil(require_maths_number(arg, name))
     #multi-arg builtins start partial application, the first call simply collects the argument
     if name in BUILTIN_ARITY:
         return Partial(name, (arg,))
