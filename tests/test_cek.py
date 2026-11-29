@@ -1,4 +1,4 @@
-#70/70tests passed successfully
+#80/80 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 
@@ -475,3 +475,48 @@ def test_step_arith_uses_rpn():
 
 
 
+
+#Machine only tests on speculation
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @13.03
+def test_spec_literal_tie_prefers_first_branch():
+    result, env = run_program_machine(Parser(Lexer("spec{first{14}, second{13}}").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_spec_shorter_second_branch_can_win():
+    result, env = run_program_machine(Parser(Lexer("spec {slow{let x = 14 + 13}, fast{11}}").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_spec_failed_branch_is_isolated():
+    result, env = run_program_machine(Parser(Lexer("spec {bad{14/0}, good{13/11}}").tokenize()).parse_program(), {})
+    assert result == 13/11 #no excpetion, as branch is isolated
+
+def test_spec_all_failed_branches_does_raise_exception():
+    with pytest.raises(Exception):
+        run_program_machine(Parser(Lexer("spec{bad {14/0}, other_bad {13/0}}").tokenize()).parse_program(), {})
+
+def test_spec_nested_spec_fails():
+    with pytest.raises(Exception):
+        run_program_machine(Parser(Lexer("spec{outer{spec{inner{13}}}}").tokenize()).parse_program(), {})
+
+def test_spec_plain_let_binds_winner():
+    result, env = run_program_machine(Parser(Lexer("let x = spec{first{13}, second{14}}\nx").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_spec_inside_arithmetic_expression():
+    result, env = run_program_machine(Parser(Lexer("spec{first{13}, second{14}}+11").tokenize()).parse_program(), {})
+    assert result == 24
+
+def test_spec_report_contains_won_failed_prune():
+    result, env = run_program_machine(Parser(Lexer("let x.report = spec {bad{14/0}, good{11}, slow{let y = 14\ny}}\nx").tokenize()).parse_program(), {})
+    assert result == [["bad", "failed", "division by 0 error"], ["good", "won", 11], ["slow", "pruned", None]]
+
+def test_spec_effects_only_winner_commits(capsys):
+    result, env = run_program_machine(Parser(Lexer("spec {loser{commit! -> (page! -> \"loser\")\nlet x = 14 + 14 \nx}, winner{commit! -> (page!-> \"winner\")}}").tokenize()).parse_program(), {})
+    out = capsys.readouterr().out
+    assert out.count("winner") == 1
+    assert "loser" not in out
+
+def test_spec_branch_lets_do_not_escape():
+    with pytest.raises(Exception):
+        run_program_machine(Parser(Lexer("spec {only{let x = 14\n x }}\nx").tokenize()).parse_program(), {})

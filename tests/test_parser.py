@@ -1,4 +1,4 @@
-#41/41 tests successfuly
+#47/47 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -6,7 +6,7 @@ from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
 from src.tokens import TokenType
-from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind
+from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind, Spec
 import pytest
 #Helper function
 def run(source):
@@ -342,3 +342,49 @@ def test_map_reserved_parse():
 def test_filter_reserved_parse():
     with pytest.raises(Exception):
         Parser(Lexer("let filter = 14").tokenize()).parse_program()
+
+
+
+#Parser tests on speculation
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @13.03
+def test_parser_spec_branches():
+    ast = Parser(Lexer("spec{first{14},second{13}}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Spec)
+    assert len(root.branches) == 2
+    assert root.branches[0][0] == "first"
+    assert root.branches[0][1][0].value == 14
+    assert root.branches[1][0] == "second"
+    assert root.branches[1][1][0].value == 13
+
+def test_parser_multiline_spec_branches():
+    ast = Parser(Lexer("spec {\nfirst{\n14\n},\nsecond{\n13\n}\n}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Spec)
+    assert len(root.branches) == 2
+    assert root.branches[0][0] == "first"
+    assert root.branches[0][1][0].value ==14
+    assert root.branches[1][0] == "second"
+    assert root.branches[1][1][0].value == 13
+
+def test_parser_empty_spec_rejected():
+    with pytest.raises(Exception):
+        Parser(Lexer("spec{}").tokenize()).parse_program()
+
+def test_parser_let_report_marks_spec_binding():
+    ast = Parser(Lexer("let x.report = spec{first{14}}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Let)
+    assert root.name == "x.report"
+    assert isinstance(root.value, Spec)
+    assert root.value.branches[0][1][0].value == 14
+
+def test_parser_report_rejects_non_spec():
+    with pytest.raises(Exception):
+        Parser(Lexer("let x.report = 14").tokenize()).parse_program()
+
+def test_parser_report_dot_application_rejected():
+    with pytest.raises(Exception):
+        Parser(Lexer("print.report").tokenize()).parse_program()
+

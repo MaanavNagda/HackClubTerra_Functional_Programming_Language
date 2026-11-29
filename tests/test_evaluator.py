@@ -1,4 +1,4 @@
-#117/117 tests successfuly
+#118/118 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -601,3 +601,12 @@ def test_filter_arrow_banned():
 def test_filter_pipeline_banned():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("[11] |> filter -> fn(x){x}").tokenize()).parse_program(), {})
+
+
+
+#Evaluator tests on speculation
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @13.03
+def test_evaluator_spec_rejected():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("spec{first{11}, second{13}}").tokenize()). parse_program(), {})

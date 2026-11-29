@@ -1,4 +1,4 @@
-#13/13 tests passed successfully
+#15/15 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -164,3 +164,37 @@ def test_map_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out 
     assert "result:" in format_state(trace[-1])
     assert any("partial:map/1" in format_state(x) for x in trace)
+
+
+
+
+#Time Travel tests on speculation
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @13.03
+def test_spec_trace_formats():
+    trace = run_stepped(Parser(Lexer("spec{first{14}, second{13}}").tokenize()).parse_program(), {})
+    for s in trace:
+        out = format_state(s)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert any("spec{" in format_state(x) for x in trace)
+    assert "result:14" in format_state(trace[-1])
+
+def test_spec_trace_is_deterministic():
+    trace1 = run_stepped(Parser(Lexer("spec{first{13}, second{14}}").tokenize()).parse_program(), {})
+    for s in trace1:
+        out1 = format_state(s)
+        assert "control:" in out1 and "env:" in out1 and "kont:" in out1
+    assert "result:" in format_state(trace1[-1])
+    trace2 = run_stepped(Parser(Lexer("spec{first{13}, second{14}}").tokenize()).parse_program(), {})
+    for s in trace2:
+        out2 = format_state(s)
+        assert "control:" in out2 and "env:" in out2 and "kont:" in out2
+    assert "result:" in format_state(trace2[-1])
+    formatted1 = []
+    formatted2= []
+    for s in trace1:
+        formatted1.append(format_state(s))
+    for s in trace2:
+        formatted2.append(format_state(s))
+    assert formatted1 == formatted2

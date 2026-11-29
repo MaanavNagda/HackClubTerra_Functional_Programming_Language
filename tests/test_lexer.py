@@ -1,4 +1,4 @@
-#41/41 tests successfuly
+#43/43 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -304,3 +304,19 @@ def test_map_filter_as_ident():
     assert types == [TokenType.IDENT, TokenType.IDENT, TokenType.EOF]
     assert tokens[0].value == "map"
     assert tokens[1].value == "filter"
+
+
+#Lexer tests on speculation
+#Followings tests run on 29.11.26
+#All passed successfully on 29.11.26 @13.03
+def test_lexer_spec_keyword():
+    tokens = Lexer("spec").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.SPEC, TokenType.EOF]
+
+def test_lexer_spec_prefix_stays_identifier():
+    tokens  = Lexer("specx").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.IDENT, TokenType.EOF]
+    assert tokens[0].value == "specx"
+
