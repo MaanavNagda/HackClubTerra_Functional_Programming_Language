@@ -33,6 +33,12 @@ def require_maths_number(value, builtin_name):
     return value
 
 
+#The string builtins should fail clearly when they receive the wrong kind of value
+#A shared checker keeps the error behaviour consistent instead of letting Python leak confusing type errors
+def require_string(value, builtin_name):
+    if not isinstance(value, str):
+        raise Exception(f"{builtin_name} needs a string")
+    return value
 
 #A partial application - a builtin that has collected some, but not all of its arguments (map and filter are examples of thsi)
 class Partial():
@@ -79,15 +85,35 @@ class Partial():
                 if right == 0:
                     raise Exception(f"division by 0 error")
                 return left % right
-    
+        #split and join both collect their separator first and their data second
+        #This keeps the data-last style used by map and filter, so pipelines read naturally
+        elif self.name == "split" or self.name == "join":
+            separator = require_string(newArgs[0], self.name)
+            if self.name == "split":
+                text = require_string(newArgs[1], self.name)
+                if separator == "":
+                    raise Exception(f"split needs a non-empty separator")
+                return text.split(separator)
+            if self.name == "join":
+                strings = newArgs[1]
+                if not isinstance(strings,list):
+                    raise Exception(f"join needs a list of strings. List has not been provided")
+                for each in strings:
+                    if not isinstance(each, str):
+                        raise Exception(f"join needs a list of strings. List contains other datatypes")
+                return separator.join(strings)
+
 
 #Builtins that take more than one argument - calling one returns a Partial instead of running, until enough args are collected
 #min, max, and mod each need two arguments, so they reuse the partial-application machinery built for map and filter
+#split and join each collect a separator first, then the string or list they operate on
 BUILTIN_ARITY = {"<map>": 2,
                  "<filter>": 2,
                  "min":2,
                  "max":2,
-                 "mod":2
+                 "mod":2,
+                 "split": 2,
+                 "join": 2
                  }
 
 
@@ -107,7 +133,12 @@ BUILTINS = {"print": Builtin("print"),
              "ceil":Builtin("ceil"),
              "min":Builtin("min"),
              "max": Builtin("max"),
-             "mod":Builtin("mod")
+             "mod":Builtin("mod"),
+             "upper":Builtin("upper"),
+             "lower":Builtin("lower"),
+             "trim":Builtin("trim"),
+             "split":Builtin("split"),
+             "join":Builtin("join"),
             }
 
 #This runs the actual implementation of the builtin. It is shared with the machien so that both engines agree
@@ -144,6 +175,13 @@ def call_builtin(name, arg):
         return maths.floor(require_maths_number(arg, name))
     if name == "ceil":
         return maths.ceil(require_maths_number(arg, name))
+    #The unary string builtins finish immediately because  they do not need partial application
+    if name == "upper":
+        return require_string(arg, name).upper()
+    if name == "lower":
+        return require_string(arg, name).lower()
+    if name == "trim":
+        return require_string(arg, name).strip()    
     #multi-arg builtins start partial application, the first call simply collects the argument
     if name in BUILTIN_ARITY:
         return Partial(name, (arg,))

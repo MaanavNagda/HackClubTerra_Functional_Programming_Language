@@ -20,7 +20,12 @@ RESERVED = {"print",
             "ceil",
             "min",
             "max",
-            "mod"
+            "mod",
+            "upper",
+            "lower",
+            "trim",
+            "split",
+            "join"
             }
 
 #names that only exist as x.names, never as plain -> or |>
