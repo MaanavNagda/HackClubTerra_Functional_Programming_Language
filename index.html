@@ -21,6 +21,7 @@
         <h1>
             Tau Web Playground
         </h1>
+        <!--the editor starts with a tiny working example, so the first thing a user sees is something they can run right away-->
         <textarea id="code" rows ="10" cols="60"> let x = 5
             x + 3
         </textarea>
@@ -71,6 +72,7 @@
                 mode: "tau",
                 lineNumbers: true
             });
+            //trace, pos, and stepSrc remember which machine states belong to which version of the editor text
             let trace = null;
             let pos =  0;
             let stepSrc = null;
