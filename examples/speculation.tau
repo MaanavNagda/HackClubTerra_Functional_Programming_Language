@@ -1,0 +1,17 @@
+let x.report = spec {
+    slow {
+        let y = 14 + 13
+        y
+    },
+    fast {
+        11
+    },
+    bad {
+        14 / 0
+    }
+}
+x
+
+;;this is a speculation example, and it demonstrates how speculation works. The output is a table, showing what happened to each branch., It will ouptut
+;;[['slow', 'pruned', None], ['fast', 'won', 11], ['bad', 'failed', 'division by 0 error']]
+;; The first nested[] is for branch 1, and it says slow, pruned, none. The slow is the name, the pruned is because it took to long to execute, and so it is not the optimal branch. None is because it did not output. The middle one is called fast, and it has the label "won" becaue it was deemed to be the optimal branch. It also contains the ouput in the third spot. The final [] says bad which is its name of the branch. it then says failed, which indicates an error in the code. The specific error message is also given (division by zero error), so even though it didn't win, they can still see either why that branch is not optimal, or if they need to fix the branch because of a dumb error
