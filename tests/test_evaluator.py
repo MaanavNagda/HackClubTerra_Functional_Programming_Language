@@ -1,4 +1,4 @@
-#118/118 tests successfuly
+#134/134 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -8,6 +8,7 @@ from src.evaluator import run_program
 from src.tokens import TokenType
 from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind
 import pytest
+import math as maths
 #Helper function
 def run(source):
     return run_program(Parser(Lexer(source).tokenize()).parse_program(), {})
@@ -610,3 +611,72 @@ def test_filter_pipeline_banned():
 def test_evaluator_spec_rejected():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("spec{first{11}, second{13}}").tokenize()). parse_program(), {})
+
+
+
+#Evaluator tests on simple maths builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @20.03
+def test_builtin_abs():
+    result, env= run_program(Parser(Lexer("abs ->-14").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_sqrt():
+    result, env = run_program(Parser(Lexer("sqrt -> 169").tokenize()).parse_program(), {})
+    assert result == 13.0
+
+def test_built_sqrt_non_square():
+    result, env = run_program(Parser(Lexer("sqrt -> 143").tokenize()).parse_program(), {})
+    assert result == maths.sqrt(143)
+
+def test_builtin_floor():
+    result, env = run_program(Parser(Lexer("floor -> 13.11").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_builtin_floor_integer():
+    result, env = run_program(Parser(Lexer("floor ->14").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_ceil():
+    result, env = run_program(Parser(Lexer("ceil -> 13.11").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_ceil_integer():
+    result, env = run_program(Parser(Lexer("ceil -> 14").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_min():
+    result, env = run_program(Parser(Lexer("min -> 14 -> 13").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_buitin_max():
+    result, env = run_program(Parser(Lexer("max -> 14 -> 13").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_mod():
+    result, env = run_program(Parser(Lexer("mod ->14->11").tokenize()).parse_program(), {})
+    assert result == 3
+
+def test_builtin_mod_smaller_first():
+    result, env = run_program(Parser(Lexer("mod -> 11 -> 13").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_builtin_maths_partial_can_be_stored():
+    result, env = run_program(Parser(Lexer("let smaller =  min -> 14\n smaller -> 13").tokenize()).parse_program(), {})
+    assert result ==13
+
+def test_builtin_maths_pipeline():
+    result, env = run_program(Parser(Lexer("14 |> max -> 13").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_maths_rejects_bool():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("abs -> true").tokenize()).parse_program(), {})
+
+def test_sqrt_negative_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("sqrt -> -13").tokenize()).parse_program(), {})
+
+def test_builtin_mod_zero_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("mod -> 14 ->0").tokenize()).parse_program(), {})

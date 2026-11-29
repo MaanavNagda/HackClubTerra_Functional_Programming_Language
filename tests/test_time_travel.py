@@ -1,4 +1,4 @@
-#15/15 tests passed successfully
+#16/16 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -198,3 +198,15 @@ def test_spec_trace_is_deterministic():
     for s in trace2:
         formatted2.append(format_state(s))
     assert formatted1 == formatted2
+
+
+#Time travel tests on simple maths builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @20.03
+def test_simple_maths_trace_formats():
+    trace = run_stepped(Parser(Lexer("floor -> 143.11").tokenize()).parse_program(), {})
+    for s in trace:
+        out = format_state(s)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert "result:143" in format_state(trace[-1])

@@ -1,4 +1,4 @@
-#47/47 tests successfuly
+#54/54 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -388,3 +388,34 @@ def test_parser_report_dot_application_rejected():
     with pytest.raises(Exception):
         Parser(Lexer("print.report").tokenize()).parse_program()
 
+
+#Parser tests on simple maths builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @20.03
+def test_simple_maths_builtin_abs_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let abs = 14").tokenize()).parse_program()
+
+def test_simple_maths_builtin_sqrt_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let sqrt = 13").tokenize()).parse_program()
+
+def test_simple_maths_builtin_floor_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let floor = 11").tokenize()).parse_program()
+
+def test_simple_maths_builtin_ceiling_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let ceil = 14").tokenize()).parse_program()
+
+def test_simple_maths_builtin_min_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let min = 13").tokenize()).parse_program()
+
+def test_simple_maths_builtin_max_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let max = 11").tokenize()).parse_program()
+
+def test_simple_maths_builtin_mod_is_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let mod = 14").tokenize()).parse_program()

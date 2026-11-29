@@ -1,4 +1,4 @@
-#80/80 tests passed successfully
+#84/84 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 
@@ -419,6 +419,38 @@ def test_machine_map_partial_trace():
     source = "fn(x){x}.map"
     assert run_machine(source)[0].name == run(source)[0].name
     assert len(run_machine(source)[0].args) == len(run(source)[0].args)
+
+#Oracle tests on simple maths functions
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @20.03
+def test_floor_equivalent():
+    source = "floor -> 13.11"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_min_equivalent():
+    source = "min -> 13 -> 143"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_max_equivalent():
+    source = "max -> 14 -> 13"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_mod_equivalent():
+    source = "mod -> 14 ->13"
+    assert run_machine(source)[0] == run(source)[0]
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 #Step tests (run only through the machine)
