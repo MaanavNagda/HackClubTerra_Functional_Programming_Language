@@ -1,4 +1,4 @@
-#145/145 tests successfuly
+#162/162 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -728,3 +728,75 @@ def test_floordiv_zero_error():
 def test_remainder_zero_error():
     with pytest.raises(Exception):
         result, env = run_program(Parser(Lexer("14%0").tokenize()).parse_program(), {})
+
+
+#Evaluator tests on simple string builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @23.29
+def test_builtin_upper():
+    result, env = run_program(Parser(Lexer("upper -> \"abc\"").tokenize()).parse_program(), {})
+    assert result == "ABC"
+
+def test_builtin_lower():
+    result, env = run_program(Parser(Lexer("lower -> \"ABC\"").tokenize()).parse_program(), {})
+    assert result == "abc"
+
+def test_builtin_upper_mixed():
+    result, env = run_program(Parser(Lexer("upper -> \"Abx;14\"").tokenize()).parse_program(), {})
+    assert result == "ABX;14"
+
+def test_builtin_lower_mixed():
+    result, env = run_program(Parser(Lexer("lower -> \"Abx;13\"").tokenize()).parse_program(), {})
+    assert result == "abx;13"
+
+def test_builtin_trim():
+    result, env = run_program(Parser(Lexer("trim -> \" abc \"").tokenize()).parse_program(), {})
+    assert result == "abc"
+
+def test_builtin_split():
+    result, env = run_program(Parser(Lexer("split -> \",\" -> \"a,b,c\"").tokenize()).parse_program(), {})
+    assert result == ["a", "b", "c"]
+
+def test_builtin_split_space():
+    result, env = run_program(Parser(Lexer("split -> \" \" -> \"a b c\"").tokenize()).parse_program(), {})
+    assert result == ["a", "b", "c"]
+
+def test_builtin_split_multichar_separator():
+    result, env = run_program(Parser(Lexer("split -> \"zz\" -> \"azzbzzxxxbzzc\"").tokenize()).parse_program(), {})
+    assert result == ["a", "b", "xxxb", "c"]
+
+def test_builtin_join():
+    result, env = run_program(Parser(Lexer("join -> \",\" -> [\"a\",\"b\",\"c\"]").tokenize()).parse_program(), {})
+    assert result == "a,b,c"
+
+def test_builtin_join_empty_separator():
+    result, env = run_program(Parser(Lexer("join -> \"\" -> [\"a\",\"b\",\"c\"]").tokenize()).parse_program(), {})
+    assert result == "abc"
+
+def test_builtin_string_partial_can_be_stored():
+    result, env = run_program(Parser(Lexer("let comma_split = split -> \",\"\ncomma_split->\"a,b\"").tokenize()).parse_program(), {})
+    assert result == ["a","b"]
+
+def test_builtin_string_pipeline():
+    result, env = run_program(Parser(Lexer("\"a,b\"|> split -> \",\"").tokenize()).parse_program(), {})
+    assert result == ["a", "b"]
+
+def test_builtin_split_empty_separator_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("split -> \"\" -> \"abc\"").tokenize()).parse_program(), {})
+
+def test_builtin_split_rejects_nonstring():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("split -> \",\" -> 14").tokenize()).parse_program(), {})
+
+def test_builtin_join_rejects_nonlist():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("join -> \",\" -> \"ab\"").tokenize()).parse_program(), {})
+
+def test_builtin_join_rejects_mixed_list():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("join -> \",\" -> [\"a\", 14]").tokenize()).parse_program(), {})
+
+def test_builtin_string_rejects_bool():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("upper -> true").tokenize()).parse_program(), {})

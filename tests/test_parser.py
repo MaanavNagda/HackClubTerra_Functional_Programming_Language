@@ -1,4 +1,4 @@
-#61/61 tests successfuly
+#66/66 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -504,3 +504,26 @@ def test_floor_div_remainder_multiplicative_precedence():
     assert root.right.left.left.value == 14
     assert root.right.left.right.value ==11
 
+
+#Parser tests on simple string builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @23.29
+def test_upper_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let upper = 14").tokenize()).parse_program()
+
+def test_lower_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let lower = 13").tokenize()).parse_program()
+
+def test_trim_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let trim = 11").tokenize()).parse_program()
+
+def test_split_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let split = 12").tokenize()).parse_program()
+
+def test_join_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let join = 16").tokenize()).parse_program()

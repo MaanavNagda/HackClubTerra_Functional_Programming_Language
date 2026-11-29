@@ -1,4 +1,4 @@
-#89/89 tests passed successfully
+#93/93 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 
@@ -470,8 +470,28 @@ def test_remainder_operator_failure():
         run(source)
 
 
+#Oracle tessts on simple string builtins
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @23.29
+def test_upper_oracle():
+    source = "upper -> \"aB;13c\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "AB;13C"
 
+def test_lower_oracle():
+    source = "lower ->  \"aB;13c\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "ab;13c"
 
+def test_split_oracle():
+    source = "split -> \",\" -> \"a,b\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == ["a", "b"]
+
+def test_join_oracle():
+    source = "join -> \",\" ->[\"a\", \"b\"]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "a,b"
 
 
 
