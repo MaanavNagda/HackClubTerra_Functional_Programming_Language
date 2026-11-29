@@ -1,4 +1,4 @@
-#43/43 tests successfuly
+#46/46 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -320,3 +320,22 @@ def test_lexer_spec_prefix_stays_identifier():
     assert types == [TokenType.IDENT, TokenType.EOF]
     assert tokens[0].value == "specx"
 
+
+
+#Lexer tests on **, //, and % operators
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @21.39
+def test_power_operator_tokens():
+    tokens = Lexer("14 ** 13").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.NUMBER, TokenType.POWER, TokenType.NUMBER, TokenType.EOF]
+
+def test_floor_div_operator_tokens():
+    tokens = Lexer("14//13").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.NUMBER, TokenType.FLOORDIV, TokenType.NUMBER, TokenType.EOF]
+
+def test_remainder_operator_tokens():
+    tokens = Lexer("14%13").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.NUMBER, TokenType.REMAINDER, TokenType.NUMBER, TokenType.EOF]

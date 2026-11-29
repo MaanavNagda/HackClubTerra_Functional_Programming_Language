@@ -1,4 +1,4 @@
-#54/54 tests successfuly
+#61/61 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -419,3 +419,88 @@ def test_simple_maths_builtin_max_is_reserved():
 def test_simple_maths_builtin_mod_is_reserved():
     with pytest.raises(Exception):
         Parser(Lexer("let mod = 14").tokenize()).parse_program()
+
+
+
+#Parser tests on **,//,% operators
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @21.39
+def test_power_binds_tighter_than_multiplication():
+    ast = Parser(Lexer("13 * 14 ** 11").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "*"
+    assert isinstance(root.left, Number)
+    assert root.left.value == 13
+    assert isinstance(root.right, BinOp)
+    assert root.right.op == "**"
+    assert root.right.left.value == 14
+    assert root.right.right.value ==11 
+
+def test_power_right_associative():
+    ast = Parser(Lexer("11 ** 13 ** 14").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "**"
+    assert root.left.value == 11
+    assert isinstance(root.right, BinOp)
+    assert root.right.op == "**"
+    assert root.right.left.value == 13
+    assert root.right.right.value == 14
+
+def test_power_unary_minus_power_precedence():
+    ast = Parser(Lexer("-13 ** 14").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "-"
+    assert root.left.value == 0
+    assert isinstance(root.right, BinOp)
+    assert root.right.op == "**"
+    assert root.right.left.value == 13
+    assert root.right.right.value == 14
+
+def test_brackets_negative_base_power():
+    ast = Parser(Lexer("(-13)**14").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "**"
+    assert isinstance(root.left, BinOp)
+    assert root.left.op == "-"
+    assert root.left.left.value == 0
+    assert root.left.right.value == 13
+    assert root.right.value == 14
+
+def test_negative_power_exponent():
+    ast = Parser(Lexer("13 ** -14").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "**"
+    assert root.left.value ==13
+    assert isinstance(root.right, BinOp)
+    assert root.right.op == "-"
+    assert root.right.left.value == 0
+    assert root.right.right.value == 14
+
+def test_fractional_power_exponent():
+    ast = Parser(Lexer("13 ** 14.11").tokenize()).parse_program()  
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "**"
+    assert root.left.value == 13
+    assert isinstance(root.right, Number)
+    assert root.right.value == 14.11
+
+def test_floor_div_remainder_multiplicative_precedence():
+    ast = Parser(Lexer("13 + 14 // 11 % 12").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+    assert root.op == "+"
+    assert root.left.value == 13
+    assert isinstance(root.right, BinOp)
+    assert root.right.op == "%"
+    assert root.right.right.value == 12
+    assert isinstance(root.right.left, BinOp)
+    assert root.right.left.op == "//"
+    assert root.right.left.left.value == 14
+    assert root.right.left.right.value ==11
+

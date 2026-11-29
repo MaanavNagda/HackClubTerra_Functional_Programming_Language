@@ -1,4 +1,4 @@
-#84/84 tests passed successfully
+#89/89 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 
@@ -438,6 +438,36 @@ def test_max_equivalent():
 def test_mod_equivalent():
     source = "mod -> 14 ->13"
     assert run_machine(source)[0] == run(source)[0]
+
+
+#oracle tests on **, //. %
+#Following tests run on 29.11.26 
+#All passed successfully on 29.11.26 @21.39
+def test_power_operator():
+    source = "14 ** 11 + 13 ** 0.12 * -8**-11"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_floordiv_operator():
+    source = "14/11 + -13//12"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_floordiv_failure():
+    source = "13//0"
+    with pytest.raises(Exception):
+        run_machine(source)
+    with pytest.raises(Exception):
+        run(source)   
+
+def test_remainder():
+    source = "14 % 13 + 11 % 12"
+    assert run_machine(source)[0] == run(source)[0]
+
+def test_remainder_operator_failure():
+    source= "14%0"
+    with pytest.raises(Exception):
+        run_machine(source)
+    with pytest.raises(Exception):
+        run(source)
 
 
 

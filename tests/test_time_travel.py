@@ -1,4 +1,4 @@
-#16/16 tests passed successfully
+#17/17 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -210,3 +210,16 @@ def test_simple_maths_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out
     assert "result:" in format_state(trace[-1])
     assert "result:143" in format_state(trace[-1])
+
+
+
+#Time travel tests on **, //, and %
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @21.39
+def test_maths_operators_trace_formats():
+    trace = run_stepped(Parser(Lexer("14//13 * 11%13 + 12 **8").tokenize()).parse_program(), {})
+    for s in trace:
+        out = format_state(s)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert "result:429981707" in format_state(trace[-1])

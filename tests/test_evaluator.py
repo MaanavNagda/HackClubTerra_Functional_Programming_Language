@@ -1,4 +1,4 @@
-#134/134 tests successfuly
+#145/145 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -680,3 +680,51 @@ def test_sqrt_negative_error():
 def test_builtin_mod_zero_error():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("mod -> 14 ->0").tokenize()).parse_program(), {})
+
+
+#Evaluator tests on **,//,%
+#Following tests run on 29.11.26
+#All passed successfully on 29.11.26 @21.39
+def test_power_operator_positve():
+    result, env = run_program(Parser(Lexer("14 ** 13").tokenize()).parse_program(), {})
+    assert result == 14 ** 13
+
+def test_power_operator_fractional_exponent():
+    result, env = run_program(Parser(Lexer("13**14.11").tokenize()).parse_program(), {})
+    assert result == 13 ** 14.11
+
+def test_power_operator_negative_exponent():
+    result, env = run_program(Parser(Lexer("13 ** -14").tokenize()).parse_program(), {})
+    assert result == 13 ** -14
+
+def test_power_operator_rejects_complex():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("(-14)**(1/13)").tokenize()).parse_program(), {})
+
+def test_floordiv_operator():
+    result, env = run_program(Parser(Lexer("14//13").tokenize()).parse_program(), {})
+    assert result == 1
+
+def test_floordiv_operator_negative():
+    result, nev = run_program(Parser(Lexer("-14//13").tokenize()).parse_program(), {})
+    assert result ==  -2
+
+def test_remainder_operator():
+    result, env = run_program(Parser(Lexer("14 % 13").tokenize()).parse_program(), {})
+    assert result == 1
+
+def test_remainder_operator_smaller_first():
+    result, env = run_program(Parser(Lexer("11 % 14").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_maths_operator_precedence_evaluates():
+    result, env = run_program(Parser(Lexer("13 + 14 % 11").tokenize()).parse_program(), {})
+    assert result == 16
+
+def test_floordiv_zero_error():
+    with pytest.raises(Exception):
+        result, env = run_program(Parser(Lexer("14//0").tokenize()).parse_program(), {})
+
+def test_remainder_zero_error():
+    with pytest.raises(Exception):
+        result, env = run_program(Parser(Lexer("14%0").tokenize()).parse_program(), {})
