@@ -163,6 +163,7 @@ def apply_op(op, left, right):
 # env is a dictionary (name -> value) that holds all the current bindings
 #Bin op evaluates its own subtrees, which is what makes it a recursive tree walk
 def evaluate(node, env):
+    #spec needs interleaved machine states, so the naive tree walk evaluator cannot run it. It therefore proactively rejects it rather than crashing or evaluating it incorrectly.
     if isinstance(node, Spec):
         raise Exception(f"spec is only supported by machine engine due to naive evaluator not having the necessary architecture. Please either use the machine, or remove spec from your program")
     #Evaluating a lambda creates a closure that captures the current environment

@@ -152,11 +152,12 @@ def step(control, env, kont):
             f = frame.funcValue
             #A builtlin call runs its implementation directly - the argument v is already a value
             if isinstance(f, Builtin):
+                #inside a spec branch, commit! records effect descriptions LOCALLY rather than performing them - we don't want a loser to be doing actions
                 if f.name == "commit!" and "<effects>" in env:
                     if isinstance(v, list):
                         collected = env["<effects>"] + v
                     else:
-                        collected = env["<effects>"] + [v]
+                        collected = env["<effects>"] + [v] #single effects and batches are both normalised into one ordered collection
                     env2 = {**env}
                     env2["<effects>"] = collected
                     return(v, env2,kont)
@@ -170,11 +171,12 @@ def step(control, env, kont):
             return (Body(f.body), callEnv, kont)
         if isinstance(frame, LetKont):
             name = frame.name
+            #the .report suffix is an internal binding marker, and is not part of the variable name that the user sees. 
             if name.endswith(".report"):
                 name = name[:-7]
                 if "<contest>" not in env:
                     raise Exception(f".report used wihtout a spec contest")
-                v = env["<contest>"]
+                v = env["<contest>"] #plain lets receive the winner value, while report lets receive the hidden contest report
             if isinstance(v, closure):
                 v.env = {**frame.savedEnv}
                 v.env[name] = v
@@ -209,11 +211,12 @@ def step(control, env, kont):
                 return (frame.restExprs[0], frame.savedEnv, [ListKont(frame.restExprs[1:], acc, frame.savedEnv)] + kont)
             return (acc, env, kont)
 
+#creates one independent timeline entry for every labelled spec branch
 def spawn_spec_timelines(spec_node, env):
     timelines = []
     for (label, statements) in spec_node.branches:
-        branch_env = {**env}
-        branch_env["<effects>"] = []
+        branch_env = {**env}  #copying the parent env keeps branch bindings isolated from one another
+        branch_env["<effects>"] = [] #every branch starts with its own empty hidden effect collection
         entry = {
             "label": label,
             "state": (Body(statements), branch_env, []),
@@ -223,6 +226,7 @@ def spawn_spec_timelines(spec_node, env):
         timelines.append(entry)
     return timelines
 
+#converts internal timeline entries into stable report rows in original branch order
 def build_contest_report(timelines, winner_index, winner_value):
     report = []
     for index in range(0, len(timelines)):
@@ -232,9 +236,10 @@ def build_contest_report(timelines, winner_index, winner_value):
         elif entry["status"] == "failed":
             report.append([entry["label"], "failed", entry["detail"]])
         else:
-            report.append([entry["label"], "pruned", None])
+            report.append([entry["label"], "pruned", None])  #branches still running when the contest ends are reported as pruned
     return report
 
+#finishes the contest, replays only the winner effects, and stores report for .report bindings
 def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
     winner_value = winner_state[1]
     winner_env = winner_state[2]
@@ -244,44 +249,49 @@ def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
         effects = []
 
     report = build_contest_report(timelines, winner_index, winner_value)
+    #losing branch effects are never performed because only the winner's env is inspected
     if effects != []:
         call_builtin("commit!", effects)
     contest_env = {**parent_env}
-    contest_env["<contest>"] = report
+    contest_env["<contest>"] = report  #the report is hidden under an internal key so normal programs cannot confuse it with user data
     return (winner_value, contest_env)
 
 
+#steps active branch states round-robin in one Python thread until the first branch halts
 def run_spec(spec_node, env):
     timelines = spawn_spec_timelines(spec_node, env)
     active = []
     for index in range(0, len(timelines)):
         active.append(index)
     while active != []:
-        active_copy = active.copy()
+        active_copy = active.copy()  #copying active lets failed indices be removed without corrupting this round of iteration
         for index in active_copy:
             entry = timelines[index]
             control = entry["state"][0]
             branch_env = entry["state"][1]
             kont = entry["state"][2]
-
+            #nested spec is rejected before stepping so v1 never forks timelines inside timelines
             if isinstance(control, Spec):
                 raise Exception("nested spec is not supported")
 
             try:
                 entry["state"] = step(control, branch_env, kont)
+            #branch errors are isolated to that timeline instead of ending the whole contest immediately. This will be reflected in the report, but this is useful over full termination, as sometimes the reason that something doesn't work is it is just impossible, so that may need to be factored into the best branch, so letting the rest of them run helps with this
             except Exception as e:
                 entry["status"] = "failed"
                 entry["detail"] = str(e)
-                active.remove(index)
+                active.remove(index)   #remove the index value rather than a list position because positions change after removals, so this means something is less likely to be incorrectly removed
                 continue
+            #the first halted branch in round robin order wins immediately, and all remaining branches are discarded
             if entry["state"][0] == "halt":
                 return finish_spec_contest(timelines, index, entry["state"], env)
-    raise Exception(f" all spec branches failed")
+    raise Exception(f" all spec branches failed")  #if every timeline fails, then the spec itself fails (rather than trying to invent a winner)
 
+#driver-facing wrapper that treats a spec control as one atomic parent-machine step
 def step_with_spec(control, env, kont):
     if isinstance(control, Spec):
         winner_value, contest_env = run_spec(control, env)
-        return (winner_value, contest_env, kont)
+        return (winner_value, contest_env, kont)  #the paused parent continuation is preserved so the winner rejoins the caller
     return step(control, env, kont)
         
 #the driver
@@ -366,7 +376,7 @@ def fmt_node(n):
         return "fn " + n.name + "(" + n.param + "){" + fmt_node(n.body) + "}"
     if isinstance(n, Let):
         return "let " + n.name + " = " + fmt_node(n.value)
-    if isinstance(n, Spec):
+    if isinstance(n, Spec):  #formats spec back into Tau-like source so trace output stays readable
         pieces = []
         for (label, statements) in n.branches:
             pieces.append(label + "{" + fmt_node(statements) + "}")

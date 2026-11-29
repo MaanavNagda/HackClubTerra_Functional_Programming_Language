@@ -19,9 +19,9 @@ class TokenType(Enum):
     THEN = auto()
     TRUE = auto()
     FALSE = auto()
-    CHECKPOINT = auto()
-    REWIND = auto()
-    SPEC = auto()
+    CHECKPOINT = auto() #Snapshots the current env so rewind can restore it later
+    REWIND = auto()  #restores the most recent checkpointed env
+    SPEC = auto() #starts a superposition block whose labelled branches contest to finish first
 
     #operators
     PLUS = auto() #+

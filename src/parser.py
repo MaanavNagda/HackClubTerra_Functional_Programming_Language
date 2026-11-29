@@ -39,7 +39,7 @@ class Parser:
                 continue #This is to skip statement separators, so runs of blanklines all get skipped
             if self.peek().type == TokenType.LET:
                 statements.append(self.parse_let())
-            elif self.peek().type == TokenType.CHECKPOINT:
+            elif self.peek().type == TokenType.CHECKPOINT: #checkpoint and rewind are keyword statements, so they become their  own AST nodes instead of expressions
                 tok = self.advance()
                 statements.append(Checkpoint(tok.line, tok.col))
             elif self.peek().type == TokenType.REWIND:
@@ -60,10 +60,11 @@ class Parser:
     def parse_let(self):
         let_tok = self.expect(TokenType.LET)
         name = self.expect(TokenType.IDENT).value
-        is_report = False
+        is_report = False #This becomes true only when the binding uses the .report modifier
         if name in RESERVED:
             raise Exception(f"{name} is already bound to a builtin keyword. Please choose something else")
 
+        #a dot straight after the let name is a binding modifier, not a dot application
         if self.peek().type == TokenType.DOT:
             self.advance()
             modifier = self.expect(TokenType.IDENT)
@@ -73,10 +74,11 @@ class Parser:
         self.expect(TokenType.EQUALS)
         value = self.parse_expression()
 
+        #report bindings only work on spec because the report is produced by the contest driver
         if is_report:
             if not isinstance(value, Spec):
                 raise Exception(f".report can only bind spec")
-            name = name + ".report"
+            name = name + ".report" #The suffix is an internal marker so the machine knows to bind the report instead of the winner
         return Let(name, value, let_tok.line, let_tok.col)
 
     #Parses a named function definition
@@ -117,28 +119,33 @@ class Parser:
         return body
 
 
+
+    #parses spec {label{body},...} into one Spec node, with each branch stored as (label, statements) tuple
     def parse_spec(self):
         spec_tok = self.expect(TokenType.SPEC)
         self.expect(TokenType.LBRACE)
         branches = []
-        while 13 <= 14:
+        while 13 <= 14: #loops until a closing brace or missing comma breaks out
+            #braces do not suppress NEWLINE tokens, so line breaks inside spec must be skipped explicitly
             while self.peek().type == TokenType.NEWLINE:
                 self.advance()
             if self.peek().type == TokenType.RBRACE:
                 break
+            #each branch starts with a label and then a braced statement list
             label_tok = self.expect(TokenType.IDENT)
             self.expect(TokenType.LBRACE)
-            body = self.parse_body()
-            self.expect(TokenType.RBRACE)
+            body = self.parse_body() #branch bodies reuse parse_body because they are statement lists exactly like function bodies
+            self.expect(TokenType.RBRACE) 
             branches.append((label_tok.value, body))
             while self.peek().type == TokenType.NEWLINE:
                 self.advance()
-            if self.peek().type == TokenType.COMMA:
+            if self.peek().type == TokenType.COMMA:  #a comma means another branch follows, otherwise the branch list is finished
                 self.advance()
             else:
                 break
 
         self.expect(TokenType.RBRACE)
+        #an empty spec can never produce a winner, so it is rejected during parsing
         if branches == []:
             raise Exception(f"spec requires at least one branch")
         return Spec(branches, spec_tok.line,spec_tok.col)
@@ -231,6 +238,7 @@ class Parser:
     #these are the things that cannot be split even further (like brackets, as they are at the top of BODMAS)
     #It runs inside the multiplication function, which in turn runs inside the addition function, which means that this one gets evaluated first
     def parse_atom(self):
+        #spec is an expression, so it is handled before ordinary atoms consume their tokens
         if self.peek().type == TokenType.SPEC:
             return self.parse_spec()
         tok = self.advance()
@@ -267,16 +275,20 @@ class Parser:
             return BinOp("-", Number(0, tok.line, tok.col), operand,tok.line, tok.col)
         raise Exception(f"expected expression, got {tok} at line {tok.line}, col {tok.col}")
 
+    #parse_primary first parses an atom, then folds any postfix dot operations into the expression
     def parse_primary(self):
         expr = self.parse_atom()
         while self.peek().type ==TokenType.DOT:
             self.advance()
             name_tok = self.expect(TokenType.IDENT)
             target = name_tok.value
+            #report is reserved for let bindings, so using it as a normal dot application is rejected
             if target == "report":
                 raise Exception(f".report is only a let binding modifier")
+            #dot-only builtins are rewritten to hidden names so they cannot be called as plain functions
             if target in DOT_ONLY:
                 target = "<" + target  + ">"
+            #x.name desugars to name(<dot>(x)), letting the <dot> builtin guard the receiver at runtime
             expr = Call(
                 Var(target, name_tok.line, name_tok.col),
                 Call(

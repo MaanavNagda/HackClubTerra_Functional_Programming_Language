@@ -76,13 +76,13 @@ class Checkpoint:
     line:int
     col:int
 
-#The reqind keyword, restores the most recent checkpointed env' a statement, not an expression
+#The rewind keyword, restores the most recent checkpointed env' a statement, not an expression
 @dataclass(frozen=True)
 class Rewind:
     line:int
     col:int
 
-
+#A superposition expression; branches is a list of (label, statements), and the winning branch supplies the expression's value
 @dataclass(frozen=True)
 class Spec:
     branches:list
