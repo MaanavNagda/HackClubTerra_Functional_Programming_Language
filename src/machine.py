@@ -1,4 +1,4 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec
 from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
 from dataclasses import dataclass
 from .rpn import eval_rpn, is_arith 
@@ -152,6 +152,14 @@ def step(control, env, kont):
             f = frame.funcValue
             #A builtlin call runs its implementation directly - the argument v is already a value
             if isinstance(f, Builtin):
+                if f.name == "commit!" and "<effects>" in env:
+                    if isinstance(v, list):
+                        collected = env["<effects>"] + v
+                    else:
+                        collected = env["<effects>"] + [v]
+                    env2 = {**env}
+                    env2["<effects>"] = collected
+                    return(v, env2,kont)
                 return (call_builtin(f.name, v), env, kont)
             if isinstance(f, Partial):
                 return(f.step(v), env, kont)
@@ -161,12 +169,18 @@ def step(control, env, kont):
             callEnv[f.param] = v
             return (Body(f.body), callEnv, kont)
         if isinstance(frame, LetKont):
+            name = frame.name
+            if name.endswith(".report"):
+                name = name[:-7]
+                if "<contest>" not in env:
+                    raise Exception(f".report used wihtout a spec contest")
+                v = env["<contest>"]
             if isinstance(v, closure):
                 v.env = {**frame.savedEnv}
-                v.env[frame.name] = v
-            env2 ={**frame.savedEnv}
-            env2[frame.name] = v
-            return (Body(frame.restStmts), env2, kont)
+                v.env[name] = v
+            env2 = {**frame.savedEnv}
+            env2[name] = v
+            return (Body(frame.restStmts), env2, kont) 
         if isinstance(frame, Discard):
             return (Body(frame.restStmts), frame.savedEnv, kont)
         #checkpoint pops: snapshot the current env onto the <trail> lists inside env itself, capped at 100
@@ -195,6 +209,81 @@ def step(control, env, kont):
                 return (frame.restExprs[0], frame.savedEnv, [ListKont(frame.restExprs[1:], acc, frame.savedEnv)] + kont)
             return (acc, env, kont)
 
+def spawn_spec_timelines(spec_node, env):
+    timelines = []
+    for (label, statements) in spec_node.branches:
+        branch_env = {**env}
+        branch_env["<effects>"] = []
+        entry = {
+            "label": label,
+            "state": (Body(statements), branch_env, []),
+            "status": "running",
+            "detail": None
+        }
+        timelines.append(entry)
+    return timelines
+
+def build_contest_report(timelines, winner_index, winner_value):
+    report = []
+    for index in range(0, len(timelines)):
+        entry = timelines[index]
+        if index == winner_index:
+            report.append([entry["label"], "won", winner_value])
+        elif entry["status"] == "failed":
+            report.append([entry["label"], "failed", entry["detail"]])
+        else:
+            report.append([entry["label"], "pruned", None])
+    return report
+
+def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
+    winner_value = winner_state[1]
+    winner_env = winner_state[2]
+    if "<effects>" in winner_env:
+        effects = winner_env["<effects>"]
+    else:
+        effects = []
+
+    report = build_contest_report(timelines, winner_index, winner_value)
+    if effects != []:
+        call_builtin("commit!", effects)
+    contest_env = {**parent_env}
+    contest_env["<contest>"] = report
+    return (winner_value, contest_env)
+
+
+def run_spec(spec_node, env):
+    timelines = spawn_spec_timelines(spec_node, env)
+    active = []
+    for index in range(0, len(timelines)):
+        active.append(index)
+    while active != []:
+        active_copy = active.copy()
+        for index in active_copy:
+            entry = timelines[index]
+            control = entry["state"][0]
+            branch_env = entry["state"][1]
+            kont = entry["state"][2]
+
+            if isinstance(control, Spec):
+                raise Exception("nested spec is not supported")
+
+            try:
+                entry["state"] = step(control, branch_env, kont)
+            except Exception as e:
+                entry["status"] = "failed"
+                entry["detail"] = str(e)
+                active.remove(index)
+                continue
+            if entry["state"][0] == "halt":
+                return finish_spec_contest(timelines, index, entry["state"], env)
+    raise Exception(f" all spec branches failed")
+
+def step_with_spec(control, env, kont):
+    if isinstance(control, Spec):
+        winner_value, contest_env = run_spec(control, env)
+        return (winner_value, contest_env, kont)
+    return step(control, env, kont)
+        
 #the driver
 #starts with the whole program as a Body and steps until halt
 #it returns the same (result, env) as run_program, as the CEK machine is a replacement for it
@@ -203,7 +292,7 @@ def run_program_machine(statements,env):
     env = {**BUILTINS, **env}
     state = (Body(statements), env, [])
     while state[0] != "halt":
-        state = step(state[0], state[1], state[2])
+        state = step_with_spec(state[0], state[1], state[2])
     return (state[1], state[2])
 
 #This is a stepper. It is the same driver as the run_program_machine, but it records every state into a tracelist
@@ -213,7 +302,7 @@ def run_stepped(statements, env):
     state = (Body(statements), env, [])
     trace = [state]
     while state[0] != "halt":
-        state = step(state[0], state[1], state[2])
+        state = step_with_spec(state[0], state[1], state[2])
         trace.append(state)
     return trace
 
@@ -277,6 +366,11 @@ def fmt_node(n):
         return "fn " + n.name + "(" + n.param + "){" + fmt_node(n.body) + "}"
     if isinstance(n, Let):
         return "let " + n.name + " = " + fmt_node(n.value)
+    if isinstance(n, Spec):
+        pieces = []
+        for (label, statements) in n.branches:
+            pieces.append(label + "{" + fmt_node(statements) + "}")
+        return "spec{" + ", ".join(pieces) + "}"
     if isinstance(n, Body):
         return "{" + fmt_node(n.statements) + "}"
     if isinstance(n, list):

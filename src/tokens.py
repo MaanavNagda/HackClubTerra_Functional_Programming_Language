@@ -21,6 +21,7 @@ class TokenType(Enum):
     FALSE = auto()
     CHECKPOINT = auto()
     REWIND = auto()
+    SPEC = auto()
 
     #operators
     PLUS = auto() #+
@@ -77,7 +78,8 @@ KEYWORDS = {"let": TokenType.LET,
             "else": TokenType.ELSE,
             "fn": TokenType.FN,
             "checkpoint": TokenType.CHECKPOINT,
-            "rewind": TokenType.REWIND
+            "rewind": TokenType.REWIND,
+            "spec": TokenType.SPEC
             }
 
 #A dictionary of single chars that are their own token type (mainly the different mathematical operators and symbols)

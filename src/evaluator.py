@@ -1,4 +1,4 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
 #Walks the AST that the parser produced, and then computes the values
 
 
@@ -163,6 +163,8 @@ def apply_op(op, left, right):
 # env is a dictionary (name -> value) that holds all the current bindings
 #Bin op evaluates its own subtrees, which is what makes it a recursive tree walk
 def evaluate(node, env):
+    if isinstance(node, Spec):
+        raise Exception(f"spec is only supported by machine engine due to naive evaluator not having the necessary architecture. Please either use the machine, or remove spec from your program")
     #Evaluating a lambda creates a closure that captures the current environment
     if isinstance(node, Lambda):
         return closure(node.param, node.body, env)

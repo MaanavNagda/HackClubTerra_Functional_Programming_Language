@@ -1,5 +1,5 @@
 from .tokens import Token, TokenType, KEYWORDS, SINGLE_CHAR_TOKENS
-from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind
+from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
 #The input is the tokens list, and the output is the AST nodes
 # Expression precendence is built into the function layering, and this helps it follow BODMAS
 #The deeper functions bind together more, and this is what allows things like * to be completed before +
@@ -58,12 +58,25 @@ class Parser:
 
     #This is a grammar rule, saying that a let statement must have this exact shape. 
     def parse_let(self):
-        let_tok = self.expect(TokenType.LET) #Consumes the let
-        name = self.expect(TokenType.IDENT).value  #.value is the name string
+        let_tok = self.expect(TokenType.LET)
+        name = self.expect(TokenType.IDENT).value
+        is_report = False
         if name in RESERVED:
-            raise Exception(f"{name} is already bound to a builtin keyword. Choose something else")
+            raise Exception(f"{name} is already bound to a builtin keyword. Please choose something else")
+
+        if self.peek().type == TokenType.DOT:
+            self.advance()
+            modifier = self.expect(TokenType.IDENT)
+            if modifier.value != "report":
+                raise Exception(f"unknown let binding modifier")
+            is_report = True
         self.expect(TokenType.EQUALS)
-        value = self.parse_expression()  #This parses the full RHS expression
+        value = self.parse_expression()
+
+        if is_report:
+            if not isinstance(value, Spec):
+                raise Exception(f".report can only bind spec")
+            name = name + ".report"
         return Let(name, value, let_tok.line, let_tok.col)
 
     #Parses a named function definition
@@ -102,6 +115,34 @@ class Parser:
             else:
                 body.append(self.parse_expression())
         return body
+
+
+    def parse_spec(self):
+        spec_tok = self.expect(TokenType.SPEC)
+        self.expect(TokenType.LBRACE)
+        branches = []
+        while 13 <= 14:
+            while self.peek().type == TokenType.NEWLINE:
+                self.advance()
+            if self.peek().type == TokenType.RBRACE:
+                break
+            label_tok = self.expect(TokenType.IDENT)
+            self.expect(TokenType.LBRACE)
+            body = self.parse_body()
+            self.expect(TokenType.RBRACE)
+            branches.append((label_tok.value, body))
+            while self.peek().type == TokenType.NEWLINE:
+                self.advance()
+            if self.peek().type == TokenType.COMMA:
+                self.advance()
+            else:
+                break
+
+        self.expect(TokenType.RBRACE)
+        if branches == []:
+            raise Exception(f"spec requires at least one branch")
+        return Spec(branches, spec_tok.line,spec_tok.col)
+
 
     #This is where the expressions enter from, and is done so that future ones can slot in without touching callers.
     def parse_expression(self):
@@ -190,6 +231,8 @@ class Parser:
     #these are the things that cannot be split even further (like brackets, as they are at the top of BODMAS)
     #It runs inside the multiplication function, which in turn runs inside the addition function, which means that this one gets evaluated first
     def parse_atom(self):
+        if self.peek().type == TokenType.SPEC:
+            return self.parse_spec()
         tok = self.advance()
         if tok.type == TokenType.NUMBER:
             return Number(tok.value, tok.line, tok.col)
@@ -230,6 +273,8 @@ class Parser:
             self.advance()
             name_tok = self.expect(TokenType.IDENT)
             target = name_tok.value
+            if target == "report":
+                raise Exception(f".report is only a let binding modifier")
             if target in DOT_ONLY:
                 target = "<" + target  + ">"
             expr = Call(
