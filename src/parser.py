@@ -25,7 +25,17 @@ RESERVED = {"print",
             "lower",
             "trim",
             "split",
-            "join"
+            "join",
+            "len",
+            "is_empty",
+            "head",
+            "tail",
+            "last",
+            "reverse",
+            "sum",
+            "get",
+            "set",
+            "init",
             }
 
 #names that only exist as x.names, never as plain -> or |>

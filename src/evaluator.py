@@ -40,6 +40,21 @@ def require_string(value, builtin_name):
         raise Exception(f"{builtin_name} needs a string")
     return value
 
+#Most list builtins only make sense on actual lists (even though a couple, like length work on other data types as well)
+#a shared checker keeps their errors consistent instead of allowing Python type errors to leak through
+def require_list(value,builtin_name):
+    if not isinstance(value, list):
+        raise Exception(f"{builtin_name} needs a list")
+    return value
+
+#Head, tail, last, and init have no sensible answer for an empty list
+#Rejecting empty input here keeps all four operations consistent and makes mistakes easier to find
+def require_non_empty_list(value, builtin_name):
+    items = require_list(value, builtin_name)
+    if len(items) == 0:
+        raise Exception(f"{builtin_name} needs a non-empty list")
+    return items
+
 #A partial application - a builtin that has collected some, but not all of its arguments (map and filter are examples of thsi)
 class Partial():
     #a builtin that has collected some but not all of its arguments
@@ -102,18 +117,29 @@ class Partial():
                     if not isinstance(each, str):
                         raise Exception(f"join needs a list of strings. List contains other datatypes")
                 return separator.join(strings)
+        #get collects the index first and the list second, keeping the data-last style used by the other multi-argument builtins
+        elif self.name == "get":
+            index = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise Exception(f"{self.name} needs an integer index")
+            if index >= len(items) or index < 0 -len(items):
+                raise Exception(f"get index out of range")
+            return items[index]
 
 
 #Builtins that take more than one argument - calling one returns a Partial instead of running, until enough args are collected
 #min, max, and mod each need two arguments, so they reuse the partial-application machinery built for map and filter
 #split and join each collect a separator first, then the string or list they operate on
+#get is the only multi-argument builtin in the simple list builtin set, as it needs both an index and a list
 BUILTIN_ARITY = {"<map>": 2,
                  "<filter>": 2,
                  "min":2,
                  "max":2,
                  "mod":2,
                  "split": 2,
-                 "join": 2
+                 "join": 2,
+                 "get":2,
                  }
 
 
@@ -139,6 +165,16 @@ BUILTINS = {"print": Builtin("print"),
              "trim":Builtin("trim"),
              "split":Builtin("split"),
              "join":Builtin("join"),
+             "head":Builtin("head"),
+             "len":Builtin("len"),
+             "is_empty":Builtin("is_empty"),
+             "tail":Builtin("tail"),
+             "last":Builtin("last"),
+             "init":Builtin("init"),
+             "reverse":Builtin("reverse"),
+             "sum":Builtin("sum"),
+             "get":Builtin("get"),
+             "set":Builtin("set"),
             }
 
 #This runs the actual implementation of the builtin. It is shared with the machien so that both engines agree
@@ -182,6 +218,48 @@ def call_builtin(name, arg):
         return require_string(arg, name).lower()
     if name == "trim":
         return require_string(arg, name).strip()    
+    #len supports both lists and strings because both are ordered collections with a meaningful length
+    if name == "len":
+        if isinstance(arg, list) or isinstance(arg, str):
+            return len(arg)
+        raise Exception(f"len needs a list or a string")
+    if name == "is_empty":
+        items = require_list(arg,name)
+        if len(items) == 0:
+            return True
+        else:
+            return False
+    if name == "head":
+        items = require_non_empty_list(arg, name)
+        return items[0]
+    if name == "tail":
+        items = require_non_empty_list(arg, name)
+        return items[1:]
+    if name == "last":
+        items = require_non_empty_list(arg, name)
+        return items[-1]
+    if name == "init":
+        items = require_non_empty_list(arg, name)
+        return items[:-1]
+    if name == "reverse":
+        items = require_list(arg, name)
+        return items[::-1]
+    #sum is numeric only; booleans are rejected by the shared numeric checker even though Python treats them as numbers
+    if name == "sum":
+        items= require_list(arg, name)
+        total = 0
+        for item in items:
+            total += require_maths_number(item, name)
+        return total
+    #set means ordered deduplication
+    #Equality scanning is deliberate because Tau lists can contain unhashable values such as nested lists
+    if name == "set":
+        items = require_list(arg, name)
+        result = []
+        for item in items:
+            if item not in result:
+                result.append(item)
+        return result
     #multi-arg builtins start partial application, the first call simply collects the argument
     if name in BUILTIN_ARITY:
         return Partial(name, (arg,))
