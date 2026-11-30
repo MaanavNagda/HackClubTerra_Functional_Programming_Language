@@ -1,4 +1,4 @@
-#93/93 tests passed successfully
+#102/102 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 
@@ -493,7 +493,53 @@ def test_join_oracle():
     assert run_machine(source)[0] == run(source)[0]
     assert run_machine(source)[0] == "a,b"
 
+#oracle tests on simple list builtins
+#Following tests run on 30.11.26
+#All passed successfully on 30.11.26 @01.28
+def test_len_oracle():
+    source = "len -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 3
 
+def test_reverse_oracle():
+    source = "reverse -> [14, 13,12,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [11,12,13,14]
+
+def test_head_oracle():
+    source= "head -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 14
+
+def test_tail_oracle():
+    source= "tail -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [13,11]
+
+def test_last_oracle():
+    source = "last -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 11
+
+def test_init_oracle():
+    source = "init -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [14,13]
+
+def test_get_oracle():
+    source = "get -> -1 -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 11
+
+def test_sum_oracle():
+    source = "sum -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 38
+
+def test_set_oracle():
+    source = "set -> [14,14,14,13,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [14,13,11]
 
 
 

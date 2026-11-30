@@ -1,4 +1,4 @@
-#66/66 tests successfuly
+#76/76 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -527,3 +527,48 @@ def test_split_builtin_reserved():
 def test_join_builtin_reserved():
     with pytest.raises(Exception):
         Parser(Lexer("let join = 16").tokenize()).parse_program()
+
+
+
+#Parser tests on simple list builtins
+#Following tests run on 30.11.26
+#All passed successfully on 30.11.26 @01.28
+def test_len_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let len = 14").tokenize()).parse_program()
+
+def test_is_empty_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let is_empty =13").tokenize()).parse_program()
+
+def test_head_builtin_reserevd():
+    with pytest.raises(Exception):
+        Parser(Lexer("let head =11").tokenize()).parse_program()
+
+def test_tail_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let tail = 16").tokenize()).parse_program()
+
+def test_last_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let last = 12").tokenize()).parse_program()
+
+def test_init_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let init = 14").tokenize()).parse_program()
+
+def test_reverse_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let reverse = 13").tokenize()).parse_program()
+
+def test_sum_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let sum = 11").tokenize()).parse_program()
+
+def test_get_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let get = 12").tokenize()).parse_program()
+
+def test_set_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let set = 16").tokenize()).parse_program()

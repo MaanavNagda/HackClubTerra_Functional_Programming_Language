@@ -1,4 +1,4 @@
-#18/18 tests passed successfully
+#19/19 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -236,3 +236,15 @@ def test_simple_string_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out
     assert "result:" in format_state(trace[-1])
     assert "result:\"ABC\"" in format_state(trace[-1])
+
+
+#Time travel tests on simple lists builtin
+#Following tests run on 30.11.26
+#All tests passed succesfully on 30,11.26 @01.28
+def test_simple_list_trace_formats():
+    trace = run_stepped(Parser(Lexer("reverse -> [14,13,11]").tokenize()).parse_program(), {})
+    for s in trace:
+        out = format_state(s)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert "result:[11, 13, 14]" in format_state(trace[-1])

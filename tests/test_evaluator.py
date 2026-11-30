@@ -1,4 +1,4 @@
-#162/162 tests successfuly
+#192/192 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -800,3 +800,127 @@ def test_builtin_join_rejects_mixed_list():
 def test_builtin_string_rejects_bool():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("upper -> true").tokenize()).parse_program(), {})
+
+
+#Evaluator tests on simple list builtins
+#Following tests ran on 30.11.26
+#All passed successfully on 30.11.26@01.28
+def test_builtin_len_list():
+    result, env = run_program(Parser(Lexer("len -> [14,11,13]").tokenize()).parse_program(), {})
+    assert result == 3
+
+def test_builtin_len_string():
+    result, env = run_program(Parser(Lexer("len -> \"14\"").tokenize()).parse_program(), {})
+    assert result == 2
+
+def test_builtin_len_number():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("len -> 143").tokenize()).parse_program(), {})
+
+def test_builtin_is_empty_true():
+    result, env = run_program(Parser(Lexer("is_empty -> []").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_builtin_is_empty_false():
+    result, env = run_program(Parser(Lexer("is_empty -> [14]").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_builtin_head():
+    result, env = run_program(Parser(Lexer("head -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result  == 14
+
+def test_builtin_tail():
+    result, env = run_program(Parser(Lexer("tail -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result== [13,11]
+
+def test_builtin_last():
+    result, env = run_program(Parser(Lexer("last -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_builtin_init():
+    result, env = run_program(Parser(Lexer("init -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,13]
+
+def test_builtin_empty_list_head_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("head -> []").tokenize()).parse_program(), {})
+
+def test_builtin_empty_list_tail_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("tail -> []").tokenize()).parse_program(), {})
+
+def test_builtin_empty_list_last_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("last -> []").tokenize()).parse_program(), {})
+
+def test_builtin_empty_list_init_errors():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("init-> []").tokenize()).parse_program(), {})
+
+def test_builtin_reverse():
+    result, env = run_program(Parser(Lexer("reverse -> [143,14,13,11]").tokenize()).parse_program(), {})
+    assert result == [11,13,14,143]
+
+def test_builtin_reverse_does_not_mutate():
+    result, env = run_program(Parser(Lexer("let xs =  [14,13]\nlet ys = reverse -> xs\nxs").tokenize()).parse_program(), {})
+    assert result == [14,13]
+
+def test_builtin_sum_input():
+    result, env = run_program(Parser(Lexer("sum -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 38
+
+def test_builtin_sum_empty():
+    result, env = run_program(Parser(Lexer("sum -> []").tokenize()).parse_program(), {})
+    assert result == 0
+
+def test_builtin_sum_rejects_builtin():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("sum -> [14, true]").tokenize()).parse_program(), {})
+
+def test_builtin_get():
+    result, env = run_program(Parser(Lexer("get -> 0 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_get_bigger_index():
+    result, env = run_program(Parser(Lexer("get -> 2 -> [143,14,13,12,11]").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_builtin_get_negative_index():
+    result, env = run_program(Parser(Lexer("get -> -1 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_builtin_get_negative_index_large():
+    result, env = run_program(Parser(Lexer("get -> -3->[143,16,14,13,12,11]").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_builtin_get_partial_can_be_stored():
+    result, env = run_program(Parser(Lexer("let first = get -> 0\n first -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_builtin_get_pipeline():
+    result, env = run_program(Parser(Lexer("[14,13] |> get -> -1").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_builtin_get_rejects_bool_index():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("get -> true -> [14]").tokenize()).parse_program(), {})
+
+def test_builtin_set_ordered_deduplication():
+    result, env = run_program(Parser(Lexer("set -> [14,14,14,13,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,13,11]
+
+def test_builtin_set_nested_lists():
+    result, env = run_program(Parser(Lexer("set -> [[14],[13],[14]]").tokenize()).parse_program(), {})
+    assert result == [[14],[13]]
+
+def test_builtin_set_does_not_mutate():
+    result, env =  run_program(Parser(Lexer("let xs = [14,14,14,13,13,11]\nlet ys = set -> xs\nxs").tokenize()).parse_program(), {})
+    assert result == [14,14,14,13,13,11]
+
+def test_builtin_head_rejects_string():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("head -> \"abc\"").tokenize()).parse_program(), {})
+
+def test_builtin_get_out_of_range():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("get -> 13 -> [14]").tokenize()).parse_program(), {})
