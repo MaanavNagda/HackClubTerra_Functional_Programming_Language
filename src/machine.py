@@ -1,9 +1,43 @@
 from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec
 from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
 from dataclasses import dataclass
+import math as maths
 from .rpn import eval_rpn, is_arith 
 #CEK machine is the step evaluator. State = (control, env, kont).
 #Every part of it is in plain data, so a state can be printed,  saved, and later rewound or even interleaved with other states. It is this feature that makes the time travel aspects possible.
+
+#These constants define Tau's default temporal wave. The amplitude is 1 so small demo branches do not finish before the rewind and switch behaviour becomes visible. The period is 16 ticks, making the wave easy to test and long enough to show several distinct scheduler states in the playground
+WAVE_AMPLITUDE = 1
+WAVE_PERIOD = 16
+WAVE_FREQUENCY  = 2*maths.pi /WAVE_PERIOD
+WAVE_PHASE = 0
+
+
+#The drift is deliberately positive. It is a pacing bias rather than a strict progress requirement because negative phases do not erase retained branch frontiers. It makes forward exploration slightly longer than the rewind and switch time, and because it is multiplied by amplitude, scaling the wave scales the oscillations and forward bias together
+WAVE_DRIFT = 0.14
+
+#Calculates how quickly Tau's temporal focus is moving at one logical tick. Positive values move the focused branch forward, negative values begin a rewind and switch phase and zero pauses movement. The helper is separate from the contest loop so the playground and tests can inspect exactly the same sine wave that the scheduler uses.
+def sine_velocity(tick, amplitude = WAVE_AMPLITUDE, frequency=WAVE_FREQUENCY, phase=WAVE_PHASE, wave_drift=WAVE_DRIFT):
+    wave = amplitude * (maths.sin(frequency * tick + phase)+ wave_drift)
+    return wave
+
+#Converts the continuous wave velocity into discrete CEK work
+#The wave produces fractional movement, but the machine can only perform whole steps, so the leftover fraction is stored in a signed carry for later ticks. 
+#The carry is added before truncation because several small velocities may combine into one step; positive and negative fractions can also cancel each other instead of being rouded away
+#Truncation must be towards zero rather than the floor: floor(-1.4) would incorrectly produce two backwards steps, while the velocity only  contains 1 backward step
+#This helper deliberately does not reset the carry on branch switches or failures - that is scheduler  policy and belongs in the contest loop rather than in the arithmetic conversion
+def velocity_to_steps(velocity, carry):
+    total = velocity + carry
+    if total // 1 == total/1:
+        whole_steps = int(total)
+    else:
+        if total >= 0:
+            whole_steps = maths.floor(total)
+        else: 
+            whole_steps = maths.floor(total) + 1
+    new_carry = total - whole_steps
+    return (whole_steps, new_carry)        
+
 
 #a control is finished when it holds a real value. 
 #This can be a number, a boolean, None, Builtin, or a closure. Bool is checked before int, as in python every bool is also an int
