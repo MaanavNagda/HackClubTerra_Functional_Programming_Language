@@ -1,11 +1,11 @@
-#102/102 tests passed successfully
+#113/113 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
-
+import math as maths
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import run_program_machine, step, Body
+from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
@@ -648,3 +648,42 @@ def test_spec_effects_only_winner_commits(capsys):
 def test_spec_branch_lets_do_not_escape():
     with pytest.raises(Exception):
         run_program_machine(Parser(Lexer("spec {only{let x = 14\n x }}\nx").tokenize()).parse_program(), {})
+
+
+
+#CEK test on sine wave scheduling
+#Following tests run on 4.12.26
+#All passed successfully on 4.12.26 @00.13
+def test_sine_wave_velocity_starts_at_forward_drift():
+    assert sine_velocity(0) == pytest.approx(0.14)
+
+def test_sine_velocity_positive_peak():
+    assert sine_velocity(4) == pytest.approx(1.14)
+
+def test_sine_velocity_negative_peak():
+    assert sine_velocity(12) == pytest.approx(-0.86)
+
+def test_sine_velocity_phase_shifts_wave():
+    assert sine_velocity(0, phase = maths.pi/2) == pytest.approx(1.14)
+
+def test_sine_velocity_amplitude_scales_wave_and_drift():
+    assert sine_velocity(4,amplitude =13) == pytest.approx(14.82)
+
+def test_velocity_to_steps_positive_fraction():
+    assert velocity_to_steps(1.4, 0) == (1, pytest.approx(0.4))
+
+def test_velocity_to_steps_negative_fraction():
+    assert velocity_to_steps(-1.3, 0) == (-1, pytest.approx(-0.3))
+
+def test_velocity_to_steps_exact_positive_integer():
+    assert velocity_to_steps(13,0) == (13,0)
+
+def test_velocity_to_steps_exact_negative_integer():
+    assert velocity_to_steps(-11,0) == (-11,0)
+
+def test_velocity_to_stpes_accumulates_carry():
+    assert velocity_to_steps(1.14,1.11) == (2, pytest.approx(0.25))
+
+def test_velocity_to_steps_opposing_signs_cancel():
+    assert velocity_to_steps(1.3,-1.1) == (0, pytest.approx(0.2))
+

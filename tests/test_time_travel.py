@@ -1,10 +1,10 @@
-#19/19 tests passed successfully
+#20/20 tests passed successfully
 
 
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, run_stepped, step, format_state, Body, RewindKont, CheckpointKont
+from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, run_stepped, step, format_state, Body, RewindKont, CheckpointKont, velocity_to_steps
 from src.ast_nodes import BinOp, Number
 from src.rpn import eval_rpn
 import pytest
@@ -248,3 +248,21 @@ def test_simple_list_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out
     assert "result:" in format_state(trace[-1])
     assert "result:[11, 13, 14]" in format_state(trace[-1])
+
+
+#Time travel tests on sine scheduler
+#Following tests run on 4.12.26
+#All tests fauled on 4.12.26 @00.11
+#Error in that testing against .2, when floatign point number calculations means that it is better to test against pytest.approx(0.2)
+#Following tests rerun on 4.12.26
+#All passed successfully on 4.12.26 @00.13
+def test_time_travel_fractional_movement_accumulates_across_ticks():
+    first_steps, first_carry = velocity_to_steps(13/20,0)
+    second_steps, second_carry = velocity_to_steps(11/20, first_carry)
+    assert first_steps == 0
+    assert first_carry == .65
+    assert second_steps == 1
+    assert second_carry == pytest.approx(.2)
+    
+    
+    
