@@ -1,11 +1,11 @@
-#113/113 tests passed successfully
+#115/115 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps
+from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
@@ -687,3 +687,28 @@ def test_velocity_to_stpes_accumulates_carry():
 def test_velocity_to_steps_opposing_signs_cancel():
     assert velocity_to_steps(1.3,-1.1) == (0, pytest.approx(0.2))
 
+
+#CEK tests (machine only) on speculative timelines
+#Following tests run on 4.12.26
+#All passed successfully on 4.12.26 @21.54
+def test_spawn_spec_timelines_adds_temporal_metadata():
+    ast = Parser(Lexer("spec{first{14}, second {13}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    for entry in timelines:
+        assert entry["focus"] == 0
+        assert entry["frontier"] == 0
+        assert entry["parent"] == None
+        assert entry["children"] == []
+        assert entry["depth"] == 0
+        assert entry["status"]=="running"
+        
+#Following tests run on 4.12.26
+#All tests failed on 4.12.26 @21.54
+#Tuple error in assertion
+#Following tests rerun on 4.12.26
+#All passed successfully on 4.12.26 @21.57
+def test_spawn_spec_timeline_trace_starts_at_frontier():
+    ast = Parser(Lexer("spec{first{14}, second{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    for entry in timelines:
+        assert entry["trace"] == [entry["state"]]

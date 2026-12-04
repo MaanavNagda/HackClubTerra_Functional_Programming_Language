@@ -1,10 +1,10 @@
-#20/20 tests passed successfully
+#21/21 tests passed successfully
 
 
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, run_stepped, step, format_state, Body, RewindKont, CheckpointKont, velocity_to_steps
+from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, run_stepped, step, format_state, Body, RewindKont, CheckpointKont, velocity_to_steps, spawn_spec_timelines
 from src.ast_nodes import BinOp, Number
 from src.rpn import eval_rpn
 import pytest
@@ -265,4 +265,15 @@ def test_time_travel_fractional_movement_accumulates_across_ticks():
     assert second_carry == pytest.approx(.2)
     
     
+
+#Time travel tests on speculative timleines
+#Following test run on 4.12.26
+#All passed successfully on 4.12.26 @21.54
+def test_timeline_trace_retains_spec_origin():
+    ast = Parser(Lexer("spec{first{14}, second{13}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    for entry in timelines:
+        assert entry["focus"] == 0
+        assert entry["frontier"] == 0
+        assert entry["trace"][0] == entry["state"]
     
