@@ -267,6 +267,67 @@ def spawn_spec_timelines(spec_node, env):
         timelines.append(entry)
     return timelines
 
+#advances one timeline beyond its retained frontier
+#|old states stay in trace so negative scheduler phases can rewind attention awithout discardign specualtive work
+def advance_timeline(entry):
+    control, branch_env, kont = entry["state"]
+    #nested speculation myst fail the whole contest, so reject it before any nested timelien is stepped
+    if isinstance(control, Spec):
+        raise Exception("nested spec is not supported")
+    new_state = step(control, branch_env, kont)
+    entry["state"] = new_state
+    entry["trace"].append(new_state)
+    entry["frontier"] +=1 
+    entry["focus"] = entry["frontier"] #The work that hasjust been computed is observed immediately in a forward phase
+    return new_state
+
+
+#This moves the temporal focus forward through a timeline
+#Focus first catches up through retained trace entires, and only a focussed frontier extends thebranch with new CEK work, so you are not repeating completed work
+def move_focus_forward(entry, step_count):
+    while step_count>0:
+        if entry["focus"] < entry["frontier"]:
+            entry["focus"] += 1
+        else:
+            new_state = advance_timeline(entry)
+            if new_state[0] == "halt":
+                return new_state #unused velocity is irrelevant once the contest has a winner
+        step_count -= 1
+    return entry["trace"][entry["focus"]]
+
+#This moves the temporal fucus backwards towards the spec origin
+#The trace and frontier are deliberately preserved: rewinding attenbtion must not discard completed speculative work
+def move_focus_backward(entry, step_count):
+    entry["focus"] = max(0, entry["focus"] - step_count)
+    return entry["trace"][entry["focus"]]
+
+
+#This moves the temporal focus in the direction represented by a signed whole-step count
+#Positive counts advance, negative counts reqind, and zero pauses while still returning th ecurrently observed state.
+def move_temporal_focus(entry, whole_steps):
+    if whole_steps > 0:
+        return move_focus_forward(entry, whole_steps)
+    if whole_steps <0:
+        return move_focus_backward(entry, 0 -whole_steps)
+    return entry["trace"][entry["focus"]]
+
+
+#This chooses the next live branch in deterministic round-robin order
+#later, this will be updated to a ML type choosing
+#if the current branch was removed after failing, the first higher live index is used before wrapping to the start
+def next_live_branch(active,current):
+    if active == []:
+        return None
+    for position in range(0, len(active)):
+        if active[position] == current:
+            return active[(position + 1) % len(active)]
+    for index in active:
+        if index > current:
+            return index
+
+    return active[0]
+
+
 #converts internal timeline entries into stable report rows in original branch order
 def build_contest_report(timelines, winner_index, winner_value):
     report = []
@@ -297,6 +358,15 @@ def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
     contest_env["<contest>"] = report  #the report is hidden under an internal key so normal programs cannot confuse it with user data
     return (winner_value, contest_env)
 
+#Failure removes the branch index, not its current list position; positions will shift after the removals
+def fail_focused_branch(timelines, active, focus, error):
+    entry = timelines[focus]
+    entry["status"] = "failed"
+    entry["detail"] = str(error)
+    if focus in active:
+        active.remove(focus)
+    return next_live_branch(active, focus)
+
 
 #steps active branch states round-robin in one Python thread until the first branch halts
 def run_spec(spec_node, env):
@@ -304,30 +374,47 @@ def run_spec(spec_node, env):
     active = []
     for index in range(0, len(timelines)):
         active.append(index)
+    #Scheduler state is contest-wide rather than branch-specific
+    focus = 0
+    tick = 0
+    carry = 0
+    switch_after_rewind = False
     while active != []:
-        active_copy = active.copy()  #copying active lets failed indices be removed without corrupting this round of iteration
-        for index in active_copy:
-            entry = timelines[index]
-            control = entry["state"][0]
-            branch_env = entry["state"][1]
-            kont = entry["state"][2]
-            #nested spec is rejected before stepping so v1 never forks timelines inside timelines
-            if isinstance(control, Spec):
-                raise Exception("nested spec is not supported")
+        velocity = sine_velocity(tick)
+        direction = 0
+        if velocity > 0:
+            direction = 1
+        if velocity <0:
+            direction = -1
 
-            try:
-                entry["state"] = step(control, branch_env, kont)
-            #branch errors are isolated to that timeline instead of ending the whole contest immediately. This will be reflected in the report, but this is useful over full termination, as sometimes the reason that something doesn't work is it is just impossible, so that may need to be factored into the best branch, so letting the rest of them run helps with this
-            except Exception as e:
-                entry["status"] = "failed"
-                entry["detail"] = str(e)
-                active.remove(index)   #remove the index value rather than a list position because positions change after removals, so this means something is less likely to be incorrectly removed
-                continue
-            #the first halted branch in round robin order wins immediately, and all remaining branches are discarded
+        if direction == 1 and switch_after_rewind:
+            next_focus = next_live_branch(active, focus)
+            if next_focus != None and next_focus != focus:
+                carry =0
+            focus = next_focus
+            switch_after_rewind = False
+        whole_steps, carry  = velocity_to_steps(velocity, carry)
+        entry = timelines[focus]
+        failed = False
+        try:
+            move_temporal_focus(entry, whole_steps)
+        except Exception as e:
+            if isinstance(entry["state"][0], Spec):
+                raise e
+            focus= fail_focused_branch(timelines, active, focus, e)
+            carry =0
+            switch_after_rewind= False
+            failed = True
+        if not failed:
             if entry["state"][0] == "halt":
-                return finish_spec_contest(timelines, index, entry["state"], env)
-    raise Exception(f" all spec branches failed")  #if every timeline fails, then the spec itself fails (rather than trying to invent a winner)
+                return finish_spec_contest(timelines, focus, entry["state"], env)
+            if direction == -1:
+                switch_after_rewind= True
+        tick += 1
+    raise Exception(f"all spec branches failed")
 
+
+    
 #driver-facing wrapper that treats a spec control as one atomic parent-machine step
 def step_with_spec(control, env, kont):
     if isinstance(control, Spec):
