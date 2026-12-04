@@ -251,11 +251,18 @@ def spawn_spec_timelines(spec_node, env):
     for (label, statements) in spec_node.branches:
         branch_env = {**env}  #copying the parent env keeps branch bindings isolated from one another
         branch_env["<effects>"] = [] #every branch starts with its own empty hidden effect collection
+        initial_state = (Body(statements), branch_env, [])
         entry = {
             "label": label,
-            "state": (Body(statements), branch_env, []),
-            "status": "running",
-            "detail": None
+            "state": initial_state, #froniter machien state used for future CEK steps
+            "trace":[initial_state], #retained states let temporal focus rewind without haaving to discard already evaluated work
+            "focus":0,  #the index into the trace that is currently being observed. Starts as 0
+            "frontier":0, #The furthest computed index in the trace. Also starts at 0
+            "parent": None,  #the following are tree-ready fields for ensted spec, built in now for later functionality, but not needed at the moemntr
+            "children": [],
+            "depth": 0,
+            "status":"running",
+            "detail":None
         }
         timelines.append(entry)
     return timelines
