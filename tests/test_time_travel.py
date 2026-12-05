@@ -1,4 +1,4 @@
-#21/21 tests passed successfully
+#22/22 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -276,4 +276,23 @@ def test_timeline_trace_retains_spec_origin():
         assert entry["focus"] == 0
         assert entry["frontier"] == 0
         assert entry["trace"][0] == entry["state"]
-    
+
+
+#Time travel tests on the scheduler
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @14.37
+def test_wave_scheduler_trace_is_deterministic():
+    trace1 = run_stepped(Parser(Lexer("spec{slow{let x = 14 + 13\n let y = x + 11\n y}, fast{11}}").tokenize()).parse_program(), {})
+    trace2 = run_stepped(Parser(Lexer("spec{slow{let x = 14 + 13 \n let y = x + 11\n y}, fast{11}}").tokenize()).parse_program(), {})
+    formatted1 =[]
+    formatted2 = []
+    for state in trace1:
+        formatted1.append(format_state(state))
+    for state in trace2:
+        formatted2.append(format_state(state))
+
+    assert formatted1 == formatted2
+    assert "result:11" in format_state(trace1[len(trace1) -1])
+    for s in trace1:
+        out = format_state(s)
+        assert "control:" in out and "kont:" in out and "env:" in out

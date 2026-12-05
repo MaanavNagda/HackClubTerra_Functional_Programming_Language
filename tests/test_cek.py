@@ -1,11 +1,11 @@
-#115/115 tests passed successfully
+#125/125 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines
+from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
@@ -712,3 +712,105 @@ def test_spawn_spec_timeline_trace_starts_at_frontier():
     timelines = spawn_spec_timelines(ast[0], {})
     for entry in timelines:
         assert entry["trace"] == [entry["state"]]
+
+#CEK only tests on scheduler
+#(these only use parser, but are not in the parser file as they use spawn_spec_timeline which is a machine function)
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @14.37
+def test_advance_timeline_extends_trace_and_frontier():
+    ast = Parser(Lexer("spec{only{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry= timelines[0]
+    advance_timeline(entry)
+    assert entry["focus"] ==1
+    assert entry["frontier"] == 1
+    assert len(entry["trace"]) == 2
+    assert entry["state"] == entry["trace"][len(entry["trace"])-1]
+
+def test_move_focus_backward_preserves_frontier_and_trace():
+    ast = Parser(Lexer("spec{only{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry = timelines[0]
+    advance_timeline(entry)
+    advance_timeline(entry)
+    move_focus_backward(entry, 1)
+    assert entry["focus"] == 1
+    assert entry["frontier"] ==2
+    assert len(entry["trace"]) == 3
+
+def test_move_focus_backward_clamps_at_spec_origin():
+    ast = Parser(Lexer("spec{only{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0],{})
+    entry = timelines[0]
+    advance_timeline(entry)
+    move_focus_backward(entry, 14)
+    assert entry["focus"] == 0
+    assert entry["frontier"] == 1
+    assert len(entry["trace"]) == 2
+
+def test_move_focus_forward_reuses_retained_trace():
+    ast = Parser(Lexer("spec{ony{13}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry = timelines[0]
+    advance_timeline(entry)
+    advance_timeline(entry)
+    move_focus_backward(entry, 2)
+    move_focus_forward(entry, 1)
+    assert entry["focus"] == 1
+    assert entry["frontier"] == 2
+    assert len(entry["trace"]) == 3
+
+def test_move_focus_forward__extends_at_frontier():
+    ast = Parser(Lexer("spec{only{11}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry = timelines[0]
+    advance_timeline(entry)
+    move_focus_forward(entry, 1)
+    assert entry["focus"] == 2
+    assert entry["frontier"] == 2
+    assert len(entry["trace"]) == 3
+
+def test_move_temporal_focus_zero_pauses():
+    ast = Parser(Lexer("spec{only{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry = timelines[0]
+    advance_timeline(entry)
+    observed = move_temporal_focus(entry, 0)
+    assert entry["focus"] == 1
+    assert entry["frontier"] == 1
+    assert len(entry["trace"]) == 2
+    assert observed == entry["trace"][entry["focus"]]
+
+def test_move_temporal_focus_negative_rewinds():
+    ast = Parser(Lexer("spec{only{14}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    entry = timelines[0]
+    advance_timeline(entry)
+    advance_timeline(entry)
+    move_temporal_focus(entry, -1)
+
+    assert entry["focus"] == 1
+    assert entry["frontier"] ==  2
+    assert len(entry["trace"]) == 3
+
+def test_next_live_branch_round_robin_wraps():
+    assert next_live_branch([0,1,2], 2) == 0
+
+def test_fail_focused_branch_marks_failure_and_switches():
+    ast = Parser(Lexer("spec{first{14}, second{11}}").tokenize()).parse_program()
+    timelines = spawn_spec_timelines(ast[0], {})
+    active = [0,1]
+    next_focus = fail_focused_branch(timelines, active, 0, Exception(f"boom"))
+    assert timelines[0]["status"] == "failed"
+    assert timelines[0]["detail"] == "boom"
+    assert active== [1]
+    assert next_focus == 1
+
+def test_spec_shorter_second_branch_can_win():
+    result, env = run_program_machine(Parser(Lexer("spec{slow{let x = 14 + 13\n let y = x + 11\ny}, fast{11}}").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_next_liove_branch_after_ccurent_removal():
+    assert next_live_branch([1,2], 0) == 1
+
+    
