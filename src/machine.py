@@ -387,8 +387,13 @@ def record_spec_event(events, kind, tick, wave, direction, focus, label = None, 
     return event
 
 #steps active branch states round-robin in one Python thread until the first branch halts
-def run_spec(spec_node, env):
+def run_spec(spec_node, env, wave = None):
     timelines = spawn_spec_timelines(spec_node, env)
+    if wave == None:
+        wave = {}
+    amplitude = wave.get("amplitude", WAVE_AMPLITUDE)
+    frequency = wave.get("frequency", WAVE_FREQUENCY)
+    phase = wave.get("phase", WAVE_PHASE)
     active = []
     for index in range(0, len(timelines)):
         active.append(index)
@@ -402,7 +407,7 @@ def run_spec(spec_node, env):
         record_spec_event(events, "branch", 0, 0, 0,index, entry["label"], None, 0,0 )
     switch_after_rewind = False
     while active != []:
-        velocity = sine_velocity(tick)
+        velocity = sine_velocity(tick, amplitude, frequency, phase)
         direction = 0
         if velocity > 0:
             direction = 1
@@ -451,31 +456,31 @@ def run_spec(spec_node, env):
 
     
 #driver-facing wrapper that treats a spec control as one atomic parent-machine step
-def step_with_spec(control, env, kont):
+def step_with_spec(control, env, kont, wave = None):
     if isinstance(control, Spec):
-        winner_value, contest_env = run_spec(control, env)
+        winner_value, contest_env = run_spec(control, env, wave)
         return (winner_value, contest_env, kont)  #the paused parent continuation is preserved so the winner rejoins the caller
     return step(control, env, kont)
         
 #the driver
 #starts with the whole program as a Body and steps until halt
 #it returns the same (result, env) as run_program, as the CEK machine is a replacement for it
-def run_program_machine(statements,env):
+def run_program_machine(statements,env, wave = None):
     #Every program starts with the builtins bound, aso user bindings can still shadow them, as env is merged over the builtins
     env = {**BUILTINS, **env}
     state = (Body(statements), env, [])
     while state[0] != "halt":
-        state = step_with_spec(state[0], state[1], state[2])
+        state = step_with_spec(state[0], state[1], state[2], wave)
     return (state[1], state[2])
 
 #This is a stepper. It is the same driver as the run_program_machine, but it records every state into a tracelist
 #trace[0] is the starting state, and trace[-1] is the halt state --> this powers both the step-forward feature, and later the rewind feature
-def run_stepped(statements, env):
+def run_stepped(statements, env, wave = None):
     env = {**BUILTINS, **env}
     state = (Body(statements), env, [])
     trace = [state]
     while state[0] != "halt":
-        state = step_with_spec(state[0], state[1], state[2])
+        state = step_with_spec(state[0], state[1], state[2], wave)
         trace.append(state)
     return trace
 
