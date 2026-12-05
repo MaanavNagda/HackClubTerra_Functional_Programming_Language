@@ -1,6 +1,6 @@
-#23/23 tests passed successfully
+#24/24 tests passed successfully
 
-
+import math as maths
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
@@ -310,3 +310,23 @@ def test_wave_scheduler_events_are_deterministic():
     assert events1 == events2
     assert final_event["kind"] == "winner"
     assert final_event["label"] == "fast"
+
+
+#Time travel tests on wave overide
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @20.21
+def test_custom_wave_parameters_reach_stepped_spec_trace():
+    wave_settings ={
+        "amplitude": 0.5,
+        "frequency":maths.pi/2,
+        "phase":maths.pi/2
+    }
+    trace = run_stepped(Parser(Lexer("spec{only{14}}").tokenize()).parse_program(), {}, wave_settings)
+    events = trace[len(trace) - 1][2]["<spec_events>"]
+    tick_events = []
+    for event in events:
+        if event["kind"] == "tick":
+            tick_events.append(event)
+    assert len(tick_events)>=2
+    assert tick_events[0]["wave"] == pytest.approx(0.57)
+    assert tick_events[1]["wave"] == pytest.approx(0.07)

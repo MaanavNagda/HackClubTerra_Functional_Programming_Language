@@ -1,4 +1,4 @@
-#132/132 tests passed successfully
+#133/133 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -915,3 +915,23 @@ def test_spec_events_include_every_branch_lane():
     for event in branch_events:
         assert event["position"] ==0
         assert event["frontier"] == 0
+
+
+#CEK Machine only tests on wave-overide
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @20.21
+def test_custom_wave_parameters_reach_spec_scheduler():
+    wave_settings= {
+        "amplitude": 0.5,
+        "frequency":maths.pi/2,
+        "phase": maths.pi/2    
+    }
+    result, env= run_program_machine(Parser(Lexer("spec{only{14}}").tokenize()).parse_program(), {}, wave_settings)
+    events = env["<spec_events>"]
+    tick_events = []
+    for event in events:
+        if event["kind"] == "tick":
+            tick_events.append(event)
+    assert len(tick_events)>=2
+    assert tick_events[0]["wave"] == pytest.approx(0.57)
+    assert tick_events[1]["wave"] == pytest.approx(0.07)
