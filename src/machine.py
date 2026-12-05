@@ -342,7 +342,7 @@ def build_contest_report(timelines, winner_index, winner_value):
     return report
 
 #finishes the contest, replays only the winner effects, and stores report for .report bindings
-def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
+def finish_spec_contest(timelines, winner_index, winner_state, parent_env, events):
     winner_value = winner_state[1]
     winner_env = winner_state[2]
     if "<effects>" in winner_env:
@@ -356,6 +356,7 @@ def finish_spec_contest(timelines, winner_index, winner_state, parent_env):
         call_builtin("commit!", effects)
     contest_env = {**parent_env}
     contest_env["<contest>"] = report  #the report is hidden under an internal key so normal programs cannot confuse it with user data
+    contest_env["<spec_events>"] = events #hiddent internal key, following the same pattern as contest
     return (winner_value, contest_env)
 
 #Failure removes the branch index, not its current list position; positions will shift after the removals
@@ -368,6 +369,20 @@ def fail_focused_branch(timelines, active, focus, error):
     return next_live_branch(active, focus)
 
 
+#Events are dictionaries rather than objects so they remain serialisable and replayable
+def record_spec_event(events, kind, tick, wave, direction, focus, label = None, detail = None):
+    event = {
+        "kind": kind,
+        "tick": tick,
+        "wave": wave,
+        "direction": direction,
+        "focus": focus,
+        "label": label,
+        "detail":detail
+    }
+    events.append(event)
+    return event
+
 #steps active branch states round-robin in one Python thread until the first branch halts
 def run_spec(spec_node, env):
     timelines = spawn_spec_timelines(spec_node, env)
@@ -378,6 +393,7 @@ def run_spec(spec_node, env):
     focus = 0
     tick = 0
     carry = 0
+    events= []
     switch_after_rewind = False
     while active != []:
         velocity = sine_velocity(tick)
@@ -387,31 +403,45 @@ def run_spec(spec_node, env):
         if velocity <0:
             direction = -1
 
-        if direction == 1 and switch_after_rewind:
+        if direction ==1 and switch_after_rewind:
+            old_focus = focus
             next_focus = next_live_branch(active, focus)
             if next_focus != None and next_focus != focus:
-                carry =0
-            focus = next_focus
-            switch_after_rewind = False
+                carry = 0
+                focus = next_focus
+                record_spec_event(events, "switch", tick, velocity, direction, focus, timelines[focus]["label"], timelines[old_focus]["label"])
+            switch_after_rewind  = False
+
         whole_steps, carry  = velocity_to_steps(velocity, carry)
         entry = timelines[focus]
         failed = False
+        #Tick events record the scheduler inputs before movement so the contest can be replayed deterministically
+        record_spec_event(events, "tick", tick, velocity, direction, focus, entry["label"], whole_steps)
         try:
             move_temporal_focus(entry, whole_steps)
         except Exception as e:
             if isinstance(entry["state"][0], Spec):
                 raise e
-            focus= fail_focused_branch(timelines, active, focus, e)
-            carry =0
+            failed_focus = focus
+            failed_label = entry["label"]
+            next_focus = fail_focused_branch(timelines, active, focus, e)
+            record_spec_event(events, "failure", tick, velocity, direction, failed_focus, failed_label, str(e))
+            focus = next_focus
+            if focus != None and focus != failed_focus:
+                record_spec_event(events, "switch", tick, velocity, direction, focus, timelines[focus]["label"], failed_label)
+            carry = 0
             switch_after_rewind= False
             failed = True
         if not failed:
             if entry["state"][0] == "halt":
-                return finish_spec_contest(timelines, focus, entry["state"], env)
+                record_spec_event(events, "winner", tick, velocity, direction, focus, entry["label"])
+                return finish_spec_contest(timelines, focus, entry["state"], env, events)
             if direction == -1:
                 switch_after_rewind= True
         tick += 1
-    raise Exception(f"all spec branches failed")
+    error  = Exception(f" all spec branches failed")
+    error.spec_events = events  #Tooling can still inspect failures when no winner exists
+    raise error
 
 
     
