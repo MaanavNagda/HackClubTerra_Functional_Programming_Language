@@ -1,4 +1,4 @@
-#22/22 tests passed successfully
+#23/23 tests passed successfully
 
 
 from src.lexer import Lexer
@@ -296,3 +296,17 @@ def test_wave_scheduler_trace_is_deterministic():
     for s in trace1:
         out = format_state(s)
         assert "control:" in out and "kont:" in out and "env:" in out
+
+
+#Time travel tests on recording spec events
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @17.43
+def test_wave_scheduler_events_are_deterministic():
+    trace1 = run_stepped(Parser(Lexer("spec{slow{let x  = 14 + 13\n let y = x + 11\n y}, fast{11}}").tokenize()).parse_program(), {})
+    trace2 = run_stepped(Parser(Lexer("spec{slow{let x = 14 + 13 \n let y = x + 11\n y}, fast{11}}").tokenize()).parse_program(), {})
+    events1 = trace1[len(trace1) - 1][2]["<spec_events>"]
+    events2 = trace2[len(trace2) -1][2]["<spec_events>"]
+    final_event = events1[len(events1)-1]
+    assert events1 == events2
+    assert final_event["kind"] == "winner"
+    assert final_event["label"] == "fast"

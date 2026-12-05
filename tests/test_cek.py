@@ -1,4 +1,4 @@
-#125/125 tests passed successfully
+#130/130 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -7,6 +7,7 @@ from src.parser import Parser
 from src.evaluator import run_program
 from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
+from src.machine import record_spec_event
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
 
@@ -813,4 +814,72 @@ def test_spec_shorter_second_branch_can_win():
 def test_next_liove_branch_after_ccurent_removal():
     assert next_live_branch([1,2], 0) == 1
 
-    
+
+
+#CEK machine only tests on record spec events
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @17.43
+def test_record_spec_event_uses_plain_data_shape():
+    events =[]
+    event = record_spec_event(events, "tick", 14, 1.13, 1, 0, "first", 2)
+    assert events == [event]
+    assert event["kind"] == "tick"
+    assert event["tick"] == 14
+    assert event["wave"] == 1.13
+    assert event["direction"] ==1
+    assert event["focus"] == 0
+    assert event["label"] == "first"
+    assert event["detail"] == 2
+
+def test_spec_events_winner_is_recorded_and_exposed():
+    results, env = run_program_machine(Parser(Lexer("spec{first{14}, second{13}}").tokenize()).parse_program(), {})
+    events = env["<spec_events>"]
+    found_tick = False
+    for event in events:
+        if event["kind"] == "tick":
+            found_tick = True
+
+    final_event = events[len(events) - 1]
+    assert results == 14
+    assert found_tick == True
+    assert final_event["kind"] == "winner"
+    assert final_event["label"] == "first"
+
+def test_spec_events_positve_phase_shift_is_recorded():
+    results, env = run_program_machine(Parser(Lexer("spec{slow{let x = 14 + 13\n let y = x + 11\n y},fast{11}}").tokenize()).parse_program(), {})
+    events = env["<spec_events>"]
+    found_switch = False
+    for event in events:
+        if event["kind"] == "switch" and event["label"] == "fast" and event["detail"] == "slow":
+            found_switch = True
+    assert results == 11
+    assert found_switch == True
+
+def test_spec_events_failure_and_immediate_switch_are_recorded():
+    results, env = run_program_machine(Parser(Lexer("spec{bad{14/0}, good{13/11}}").tokenize()).parse_program(), {})
+    events = env["<spec_events>"]
+    found_immediate_pair = False
+    for position in range(0, len(events) - 1):
+        failure_event = events[position]
+        switch_event = events[position + 1]
+        if failure_event["kind"] == "failure" and failure_event["label"] == "bad" and failure_event["detail"] == "division by 0 error" and switch_event["kind"] == "switch" and switch_event["label"] == "good" and switch_event["detail"] == "bad":
+            found_immediate_pair = True
+    assert found_immediate_pair == True
+
+def test_spec_events_survive_total_failure():
+    with pytest.raises(Exception) as e:
+        run_program_machine(Parser(Lexer("spec{bad{14/0}, other_bad{13/0}, other_other_bad{11/0}}").tokenize()).parse_program(), {})
+    events = e.value.spec_events
+    found_bad = False
+    found_other_bad = False
+    found_other_other_bad = False
+    for event in events:
+        if event["kind"] =="failure" and event["label"] == "bad":
+            found_bad = True
+        if event["kind"] == "failure" and event["label"] == "other_bad":
+            found_other_bad = True
+        if event["kind"] == "failure" and event["label"] == "other_other_bad":
+            found_other_other_bad = True
+    assert found_bad == True
+    assert found_other_bad == True
+    assert found_other_other_bad == True
