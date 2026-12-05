@@ -1,4 +1,4 @@
-#130/130 tests passed successfully
+#132/132 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -883,3 +883,35 @@ def test_spec_events_survive_total_failure():
     assert found_bad == True
     assert found_other_bad == True
     assert found_other_other_bad == True
+
+#CEK machine only tests on record spec events (updates)
+#Following tests run on 5.12.26
+#All passed successfully on 5.12.26 @20.02
+def test_record_spec_event_uses_plain_data_shape_updated():
+    events =[]
+    event = record_spec_event(events, "tick", 14, 1.13, 1, 0, "first", 2,4,14)
+    assert events == [event]
+    assert event["kind"] == "tick"
+    assert event["tick"] == 14
+    assert event["wave"] == 1.13
+    assert event["direction"] ==1
+    assert event["focus"] == 0
+    assert event["label"] == "first"
+    assert event["detail"] == 2
+    assert event["position"] == 4
+    assert event["frontier"] == 14
+
+def test_spec_events_include_every_branch_lane():
+    result, env = run_program_machine(Parser(Lexer("spec{first{14}, second{13}}").tokenize()).parse_program(), {})
+    events = env["<spec_events>"]
+    branch_events = []
+    labels = []
+    for event in events:
+        if event["kind"] == "branch":
+            branch_events.append(event)
+            labels.append(event["label"])
+    assert len(branch_events) == 2
+    assert labels == ["first", "second"]
+    for event in branch_events:
+        assert event["position"] ==0
+        assert event["frontier"] == 0

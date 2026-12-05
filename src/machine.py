@@ -370,7 +370,7 @@ def fail_focused_branch(timelines, active, focus, error):
 
 
 #Events are dictionaries rather than objects so they remain serialisable and replayable
-def record_spec_event(events, kind, tick, wave, direction, focus, label = None, detail = None):
+def record_spec_event(events, kind, tick, wave, direction, focus, label = None, detail = None, position = None, frontier = None):
     event = {
         "kind": kind,
         "tick": tick,
@@ -378,7 +378,10 @@ def record_spec_event(events, kind, tick, wave, direction, focus, label = None, 
         "direction": direction,
         "focus": focus,
         "label": label,
-        "detail":detail
+        "detail":detail,
+        "position": position,
+        "frontier": frontier
+
     }
     events.append(event)
     return event
@@ -394,6 +397,9 @@ def run_spec(spec_node, env):
     tick = 0
     carry = 0
     events= []
+    for index in range(0, len(timelines)):
+        entry = timelines[index]
+        record_spec_event(events, "branch", 0, 0, 0,index, entry["label"], None, 0,0 )
     switch_after_rewind = False
     while active != []:
         velocity = sine_velocity(tick)
@@ -415,10 +421,9 @@ def run_spec(spec_node, env):
         whole_steps, carry  = velocity_to_steps(velocity, carry)
         entry = timelines[focus]
         failed = False
-        #Tick events record the scheduler inputs before movement so the contest can be replayed deterministically
-        record_spec_event(events, "tick", tick, velocity, direction, focus, entry["label"], whole_steps)
         try:
             move_temporal_focus(entry, whole_steps)
+            record_spec_event(events, "tick", tick, velocity, direction, focus, entry["label"], whole_steps, entry["focus"], entry["frontier"])
         except Exception as e:
             if isinstance(entry["state"][0], Spec):
                 raise e
