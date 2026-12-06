@@ -10,17 +10,37 @@ Tau acts as a speculative "what-if" engine for decisions, due to its time travel
 Live playground link
 https://maanavnagda.github.io/HackClubTerra_Functional_Programming_Language/
 
-## Run locally
+## Run it locally
+Run the interactive REPL:
 python main.py
-^^ runs the repl
 
+Run a Tau file:
 python main.py examples/hello.tau
-^^ Runs an example program in the Tau language. 
-Also lambdas.tau, numbers.tau, conditionals.py, and piplines.py for extra example programs
+
+Core example programs include "lambdas.tau", "numbers.tau", "conditionals.tau", "pipelines.tau", "strings.tau", "lists.tau", and "speculation.tau"
+
+There are also some sine scheduler examples which are there to specifically show off how the sine scheduler works (5 examples in total), and are made specifically to be copy pasted or imported into the WEB PLAYGROUND.Their main feature is the ability to see the sine wave in action, but that is not possible in a terminal. 
+Currently, the amplitude, frequency, and phase instructions are comments, becasue those values are currently playground controls rather than Tau syntax (that will be added later)
 
 ## What Tau is today
-Tau is a functional programming language written entirely in python. It is made up of a lexer, a recursive-descent parser, and two eavluators. It has the original naive tree walk evalutor, and a CEK style step machine where the whole evaluation state (control, env, kont) is plain data - this is what powers the step-forward, and rewind-time travel controls in the playground (currently) and full machine learning integrated speculation (in the future). Both engines are proven equivalent through the oracle test series in the test_cek test suite. It currently supports let bindings, arithmetic with BODMAS precendece, float literals, if/elseif/else conditionals, comparisons and booleans, comments (through the ;; operator), strings with backslash escapes and mixed type with coercion, heterogeneous lists with the ++ append operator, named functions with closures and recursions, anonymous lambdas, -> application and |>piprelines, checkpoint/rewind, primitives that snapshot and restore the environment mid-program, an effect vocabulary where scenario actions are described rather than performed (dispatch!/reroute!/page!/write! return Effect values, and commit! performs them), a . operator for applying functions and builtins to other functions/lists/sets (but NOT expressions), and for floats (x.name, 13 respectively for example), and the map/filter list builtins which only exist in the .map and .filter forms, as they are only applicable to functions. It can run in the web playground (which runs on the CEK machine for the latest features), an interactive REPL, and standard file execution with different flags (like --engine naive or --step) that can be used to alter the different modes (what type of engine backend is being used, if it is running in stepped mode or not etc). Tau also supports speculative "spec" blocks whose labeled branches race deterministically in the CEK machine, with only the winning branch's committed effects being done. The builtin vocabulary has significantly grown, now including many of the simple maths, string, and list utilities (and some maths operator functions have been added, when they were deemed more useful as operators than builtins)
-
+- Tau is a functional programming langauge written in Python, built from a lexer,  recursive-descent parsive, naive tree-walk evaluator, and CEK step machine
+- The CEK machine represents evaluation states at plain data: controls, environment, and continuation. This is what makes the execution inspectable, replayable, and suitable for the time travel aspects of Tau
+- The naive evaluator and CEK machines are checked agains each other through oralce tests for their shared langauge features (the web playground only uses the CEK machine, local running in the terminal can use either with the --engine flag)
+- Tau currently supportslet bindings, arithmetic with BODMAS precedence, integer and float literals, compariosn, booleans, if/elseif/else condditionals, strings, heterogeneous lists, and ;; comments
+- Functions are first-class values. Tau supports named fucntions, anonymous lambdas, clousres, recursion, currying, -> function application, and |> pipelining
+- Tau includes checkpoint and rewind primitives for capturig and restoring program environments, plus playground Step and Back controls for moving through execution states (and a --step flag for running in the terminal)
+- Strings use backlash escapes and mixed-type concatenation. 
+- Lists support heterogeneous values and the ++ append operator
+- The dot operator supports postfix style operations such as x.name. The list operations .map and .filter are intentionally available only in this form as they operate exclusively on other functions
+- Tau has an effect-description vocabulary: dispatch!, reroute!, page!, and write! produce effect values rather than immediately perofrming real-world actions. commit! performs the commited effects, allowing speculative branches to describe actions without every branch executing them
+- spec{label{body}, ...} creates labelled speculative branches that execute as idnependent CEK machine states. Nested speculation is currently rejected, but support will be added later. Branch failures are isolated, and total failures raise an error
+- Speculative execution uses a sine-wave temporal backtracking scheduler. Positve wave phases advance the focused branch, negative phases rewind back to the speculation origin, and the next positive phase switches to another live branch
+- The scheduler uses logical ticks and fractional carry rather than wall-clock time, keeping eceution deterministic, testable, replayabvle, and compatible with time travel
+- The first speculative branch to ahlt wins. Failed branches are isolated, remaining branches are pruned, and only the winning branch's committed effects are kept
+- The playground visualises speculation with a sine-wave diagram and one lane per branch. it shows forward movement, backward movement, branch switching, failures, winners, and pruned branches
+- Amplitude, frequency, and phase controls change the speculative exploration rhythm. They are currently playground controls rather than Tau syntax, although source level wave parameters are planned
+- Tau can run in the web playground, an interactive REPL, or through file execution. Command line flags select options such as the evaluator engine and stepped execution
+- The builtin vocabulary now includes simple maths, strings, list, conversion, type checking, and predicate utilities, including abs, sqrt, floor, ceil, min, max, mod, upper, lower, trim, split, join, len, head, tail, reverse, sum, get, set, str, int, float, bool, type, is_number, is_int, is_float, is_string, is_list, and is_function
 
 
 ## Timeline so far
@@ -78,3 +98,6 @@ Week 6:
 - Mathematical operators: these were deemed to be better off as symbolic operators rather than builtins. These are ** for powers, // for floor division, and % for remainder
 - Simple string builtins: upper, lower, trim, split, and join have been added to Tau
 - Simple list builtins: len, is_empty, head, tail, last, init, reverse, sum, get, and set (to make a list unique and remove any duplicates) have been added to Tau
+
+Week 7:
+- 
