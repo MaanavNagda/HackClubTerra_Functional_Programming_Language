@@ -1,0 +1,6 @@
+;;This is to show the failure isolation and immediate focus switching
+;;amplitude = 1
+;;frequency = default value
+;;phase = 0
+
+spec{bad{14/0}, good{13/11}}

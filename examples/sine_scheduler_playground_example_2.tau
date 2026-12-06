@@ -1,0 +1,11 @@
+;;This is to show how amplitude change changes the speculative winner
+;;amplitude = 4
+;;frequency = default value
+;;phase = 0
+
+spec{slow{let x = 14 + 13
+let y = x + 11
+y},
+fast{11}}
+
+;;because of the high amplitude, it will cause the slow branch to evaluate first to completion, even before the fast branch has a chance to evaluate, and so the slow branch will be declared the winner.

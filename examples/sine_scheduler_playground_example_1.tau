@@ -1,0 +1,11 @@
+;;This is to show default wave scheduling, switching, pruning, and the winner
+;;amplitude = 1
+;;frequency = default
+;;phase = 0
+
+spec{slow{let x = 14 + 13 
+let y = x + 11
+y},
+fast{
+    11
+}}

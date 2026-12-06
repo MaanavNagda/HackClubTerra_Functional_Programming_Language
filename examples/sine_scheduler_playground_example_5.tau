@@ -1,0 +1,6 @@
+;;This is to show total failure, and how it still preserves the timeline visualisation
+;;amplitude = 1
+;;frequency = default value
+;;phase = 0
+
+spec{bad{14/0}, other_bad{13/0}, other_other_bad{11/0}}

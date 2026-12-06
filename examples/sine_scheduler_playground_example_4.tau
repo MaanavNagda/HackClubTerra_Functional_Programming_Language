@@ -1,0 +1,9 @@
+;;This is to show how frequency and phase reshape the temporal rhythm
+;;amplitude = 1
+;;frequency = 1
+;;phase = 1.43
+
+spec{slow{let x = 14 + 13
+let y = x + 11
+y},
+fast{11}}
