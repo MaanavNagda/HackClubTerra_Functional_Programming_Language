@@ -245,7 +245,8 @@
                 for (const label of branches) positions[label] = 0;
 
                 //the left margin reserves enough room for branch labels before the horizontal timelines begin
-                const left = 95;
+                const longestLabel = branches.reduce((longest, label) => Math.max(longest, ctx.measureText(label+"-running").width), 0);
+                const left = Math.max(95, longestLabel + 20)
                 const right = 24;
                 const top = 20;
                 const laneGap = (height - 2* top) /branches.length;
