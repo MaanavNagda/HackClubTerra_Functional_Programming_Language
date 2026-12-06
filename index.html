@@ -15,15 +15,51 @@
         .cm-s-default .cm-comment {color:#ff9bf0; font-style:italic}
         .cm-s-default .cm-operator {color:#000f89;}
         .cm-s-default .cm-string {color: #003D2E;}
+        /*keeps the scheduler controls compact while allowing narrow screens to wrap them*/
+        #waveControls{
+            display: flex;
+            gap:14px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin:8px 0;
+        }
+        /*wide enough for the precise frequency value without wasting horizontal space*/
+        #waveControls input {
+            width:110px;
+        }
+        /*the explicity boundary makes it clear that the wave and lanes are separate visual regions*/
+        #waveCanvas, #lanesCanvas {
+            border:1px solid #dddddd;
+            background:white;
+            margin:8px 0;
+            max-width:100%;
+        }
+        /*pre-wrap preserves machine traces and multi-line errors instead of collapsing whitespace */
+        #output {
+            padding: 8px;
+            background:#f7f7f7;
+            min-height :1.5em; /*em is for relative size. by doing 1.5em, we are enusirng that thes CSS unit is 1.5 times the font height that is there.*/
+            max-width:900px;
+            white-space: pre-wrap;
+        }
+        /*errors use a red panel so failure is not mistaken for a successful result*/
+        #output.error {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border-left: 4px solid#b91c1c
+        }
     </style>
     </head>
     <body>
         <h1>
             Tau Web Playground
         </h1>
-        <!--the editor starts with a tiny working example, so the first thing a user sees is something they can run right away-->
-        <textarea id="code" rows ="10" cols="60"> let x = 5
-            x + 3
+        <!--the editor starts with a tiny working example, so the first thing a user sees is something they can run right away. The example is of a spec statement that shows: the scheduler, arithmetic, and assignment-->
+        <textarea id="code" rows ="10" cols="60">spec{slow{let x = 14 + 13
+            let y = x + 11
+        y},
+        failed{14/0},
+        fast{11}}
         </textarea>
         <br>
         <!--This temporarily disables the run button, until the runtime pacakge has finished downloading (which shouldn't be too long as it is only like 10 megs). This is necessary as otherwise users WILL click run too early-->
@@ -65,7 +101,7 @@
                         //Numbers
                         if (stream.match(/^\d+(\.\d+)?/)) return "number";
                         //keywords - elseif is tried before else so it isnt split off
-                        if (stream.match(/^(elseif|let|if|then|else|fn|true|false)\b/)) return "keyword";
+                        if (stream.match(/^(elseif|let|if|then|else|fn|true|false|spec|checkpoint|rewind)\b/)) return "keyword";
                         //two character operators, MUST be matched before signle character ones, so they aren't split up
                         if (stream.match(/^(->|\|>|==|!=|<=|>=|\+\+)/)) return "operator";
                         //single character operators, and punctuation
@@ -86,6 +122,7 @@
             let trace = null;
             let pos =  0;
             let stepSrc = null;
+            let stepWave = null;
             let lastSpecPayload = null;
 
             //Export: turns the editor's text into a downloadable .tau fil;e
@@ -140,6 +177,10 @@
             function waveNumber(id){
                 const value= parseFloat(document.getElementById(id).value);
                 return Number.isFinite(value)?value:null;
+            }
+            //wave settings are part of the trace identity because changing them can produce a different execution
+            function waveKey(){
+                return [waveNumber("waveA"), waveNumber("waveB"), waveNumber("waveC")].join(",");
             }
             //one execution returns both output and events, avoiding duplicated speculative effects
             async function loadSpecContest() {
@@ -343,9 +384,14 @@
             //trace[0] is the starting state, trace[-1] is halt - plain strings, JSON-sage across Pyodide
             async function buildTrace() {
                 pyodide.globals.set("user_source", editor.getValue());
-                const raw = await pyodide.runPythonAsync("tau_steps(user_source)")
+                //Step uyses the same wave controls as Run, so the two execution views cannot disagree
+                pyodide.globals.set("wave_a", waveNumber("waveA"));
+                pyodide.globals.set("wave_b", waveNumber("waveB"));
+                pyodide.globals.set("wave_c", waveNumber("waveC"));
+                const raw = await pyodide.runPythonAsync("tau_steps(user_source, wave_a, wave_b, wave_c)")
                 trace = JSON.parse(raw)
                 stepSrc = editor.getValue();
+                stepWave = waveKey();
                 pos = 0;
             }
 
@@ -364,7 +410,9 @@
                 try {
                     //the same execution supplies both the displayed result and the scheuduler events
                     lastSpecPayload = await loadSpecContest();
-                    document.getElementById("output").textContent = lastSpecPayload.ok?lastSpecPayload.result:lastSpecPayload.error;
+                    const output = document.getElementById("output");
+                    output.classList.toggle("error", !lastSpecPayload.ok);
+                    output.textContent = lastSpecPayload.ok?lastSpecPayload.result : lastSpecPayload.error;
                     drawWave(lastSpecPayload.events || []);
                     drawLanes(lastSpecPayload.events ||[]);
                 } catch (err) {
@@ -374,10 +422,11 @@
             document.getElementById("step").addEventListener("click", async () => {
                 try {
                     //first step (or the code changed since), so we build the whole trace up front
-                    if (trace == null || editor.getValue() !== stepSrc) {
+                    if (trace == null || editor.getValue() !== stepSrc || waveKey() !== stepWave) {
                         await buildTrace();
                     }
                     if (pos < trace.length) {
+                        document.getElementById("output").classList.remove("error");
                         document.getElementById("output").textContent = trace[pos];
                         pos += 1;
                     }
@@ -394,11 +443,12 @@
             //back walks the same trace backwards - pos counts the next state to show, so the state on the screen is trace[pos-1]; dropping by one re-shows the state before it
             document.getElementById("back").addEventListener("click", async () => {
                 try {
-                    if (trace === null || editor.getValue() !== stepSrc) {
+                    if (trace === null || editor.getValue() !== stepSrc || waveKey() !== stepWave) {
                         await buildTrace();
                     }
                     if (pos > 1) {
                         pos -= 1;
+                        document.getElementById("output").classList.remove("error");
                         document.getElementById("output").textContent = trace[pos - 1];
                         //we aer no longer at the end, so step works again - this also gives redo for free
                         document.getElementById("step").disabled = false;

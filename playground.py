@@ -6,10 +6,17 @@ from src.parser import Parser
 from src.machine import run_stepped, format_state, run_program_machine
 
 #turns Tau source into formatted machine states for the step viewer
-def steps(src):
+def steps(src, amplitude = None, frequency = None, phase = None):
     try:
+        wave = {}
+        if amplitude != None:
+            wave["amplitude"] = amplitude
+        if frequency != None:
+            wave["frequency"] = frequency
+        if phase != None:
+            wave["phase"] = phase
         ast = Parser(Lexer(src).tokenize()).parse_program()
-        return json.dumps([format_state(s) for s in run_stepped(ast, {})]) #JSON is used because Pyodide can hand plain strings back to JavaScript safely
+        return json.dumps([format_state(s) for s in run_stepped(ast, {}, wave)]) #JSON is used because Pyodide can hand plain strings back to JavaScript safely
     #a language error becomes JSON too, so the page can show it instead of breaking the step viewer
     except Exception as e:
         return json.dumps([str(e)])
