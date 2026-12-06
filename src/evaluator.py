@@ -228,6 +228,8 @@ BUILTINS = {"print": Builtin("print"),
              "set":Builtin("set"),
              "type":Builtin("type"),
              "is_number":Builtin("is_number"),
+             "is_int":Builtin("is_int"),
+             "is_float":Builtin("is_float"),
              "is_string":Builtin("is_string"),
              "is_bool":Builtin("is_bool"),
              "is_list":Builtin("is_list"),
@@ -266,6 +268,10 @@ def call_builtin(name, arg):
     #The predicates reuse tau_type so their answers always match the type builtin
     if name == "is_number":
         return tau_type(arg) == "int" or tau_type(arg) == "float"
+    if name == "is_int":
+        return tau_type(arg) == "int"
+    if name == "is_float":
+        return tau_type(arg) == "float"
     if name == "is_string":
         return tau_type(arg) == "string"
     if name == "is_bool":
