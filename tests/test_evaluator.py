@@ -1,4 +1,4 @@
-#231/231 tests successfuly
+#236/236 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1084,3 +1084,27 @@ def test_misc_builtin_is_function_negative():
 def test_misc_builtin_function_positive_lambda():
     result, env = run_program(Parser(Lexer("fn id(x){x}\nis_function -> id").tokenize()).parse_program(), {})
     assert result == True
+
+
+#Evaluator tests on simple misc builtins (2) specifically is_int and is_float
+#Following tests run on 6.12.26
+#All passed successfully on 6.12.26 @19.22
+def test_misc_builtin_is_int_positive():
+    result, env = run_program(Parser(Lexer("is_int ->14").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_is_int_rejects_float():
+    result, env = run_program(Parser(Lexer("is_int -> 13.11").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_is_int_rejects_bool():
+    result, nev = run_program(Parser(Lexer("is_int -> true").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_is_float_positve():
+    result, evn = run_program(Parser(Lexer("is_float -> 14.11").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_is_float_rejects_int():
+    result, env = run_program(Parser(Lexer("is_float -> 13").tokenize()).parse_program(), {})
+    assert result == False
