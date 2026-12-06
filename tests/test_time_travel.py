@@ -1,4 +1,4 @@
-#24/24 tests passed successfully
+#25/25 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -330,3 +330,14 @@ def test_custom_wave_parameters_reach_stepped_spec_trace():
     assert len(tick_events)>=2
     assert tick_events[0]["wave"] == pytest.approx(0.57)
     assert tick_events[1]["wave"] == pytest.approx(0.07)
+
+
+#time travel tests on misc builtins
+#Following tests run on 6.12.26
+#All passed successfully on 6.12.26 @18.28
+def test_simple_misc_machine_trace_deterministic():
+    first_trace = run_stepped(Parser(Lexer("let x =  int -> \"14\"\nlet y = bool -> [x] \n[type ->x, y, str -> x]").tokenize()).parse_program(), {})
+    second_trace = run_stepped(Parser(Lexer("let x =  int -> \"14\"\nlet y = bool -> [x] \n[type ->x, y, str -> x]").tokenize()).parse_program(), {})
+    assert first_trace[-1][0] == "halt"
+    assert first_trace[-1][1] == ["int", True, "14"]
+    assert [format_state(state) for state in first_trace] == [format_state(state) for state in second_trace]

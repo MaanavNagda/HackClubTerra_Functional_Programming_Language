@@ -1,4 +1,4 @@
-#192/192 tests successfuly
+#231/231 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -924,3 +924,163 @@ def test_builtin_head_rejects_string():
 def test_builtin_get_out_of_range():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("get -> 13 -> [14]").tokenize()).parse_program(), {})
+
+
+#Evaluator tests on misc builtins
+#Following tests run on 6.12.26
+#All passed on successfully on 6.12.26 @18.28
+def test_misc_builtin_type_integer():
+    result, env = run_program(Parser(Lexer("type -> 14").tokenize()).parse_program(), {})
+    assert result == "int"
+
+def test_misc_builtin_type_float():
+    result, env = run_program(Parser(Lexer("type -> 13.11").tokenize()).parse_program(), {})
+    assert result == "float"
+
+def test_misc_builtin_type_bool_true():
+    result, env = run_program(Parser(Lexer("type -> true").tokenize()).parse_program(), {})
+    assert result == "bool"
+
+def test_misc_builtin_type_bool_false():
+    result, env = run_program(Parser(Lexer("type -> false").tokenize()).parse_program(), {})
+    assert result == "bool"
+
+def test_misc_builtin_type_string():
+    result, env = run_program(Parser(Lexer("type -> \"143\"").tokenize()).parse_program(), {})
+    assert result == "string"
+
+def test_misc_builtin_type_function():
+    result, env = run_program(Parser(Lexer("type -> len").tokenize()).parse_program(), {})
+    assert result == "function"
+
+def test_misc_builtin_predicates_positve_int():
+    result, env = run_program(Parser(Lexer("is_number -> 14").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_predicates_positive_float():
+    result, env = run_program(Parser(Lexer("is_number -> 13.11").tokenize()).parse_program(),{})
+    assert result == True
+
+def test_misc_builtin_predicates_positive_string():
+    result, env = run_program(Parser(Lexer("is_string -> \"143\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_predicates_positive_boolean_TRUE():
+    result, env = run_program(Parser(Lexer("is_bool ->true").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_predicates_positive_boolean_FALSE():
+    result, env = run_program(Parser(Lexer("is_bool -> false").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_predicates_negative_number():
+    result, env = run_program(Parser(Lexer("is_number -> true").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_predicates_negative_string():
+    result, env = run_program(Parser(Lexer("is_string -> true").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_predicates_negative_bool():
+    result, env  = run_program(Parser(Lexer("is_bool -> 13").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_predicates_negative_list():
+    result, env = run_program(Parser(Lexer("is_list -> 13").tokenize()).parse_program(),{})
+    assert result == False
+
+def test_misc_builtin_predicates_positive_list():
+    result, env = run_program(Parser(Lexer("is_list -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_str_assignment_integer():
+    result, env = run_program(Parser(Lexer("str -> 14").tokenize()).parse_program(), {})
+    assert result == "14"
+
+def test_misc_builtin_str_assignment_float():
+    result, env = run_program(Parser(Lexer("str -> 13.11").tokenize()).parse_program(), {})
+    assert result == "13.11"
+
+def test_misc_builtin_str_assignment_true():
+    result, env  = run_program(Parser(Lexer("str-> true").tokenize()).parse_program(), {})
+    assert result == "true"
+
+def test_misc_builtin_str_assignment_false():
+    result, env = run_program(Parser(Lexer("str -> false").tokenize()).parse_program(),{})
+    assert result == "false"
+
+def test_misc_builtin_str_identity():
+    result, env = run_program(Parser(Lexer("str -> \"143\"").tokenize()).parse_program(), {})
+    assert result == "143"
+
+def test_misc_builtin_str_list_nested_values():
+    result, env = run_program(Parser(Lexer("str -> [14, \"13\",false]").tokenize()).parse_program(), {})
+    assert result == '[14, "13", false]'
+
+def test_misc_builtin_str_builtin_is_deterministic():
+    result, env = run_program(Parser(Lexer("str -> len").tokenize()).parse_program(), {})
+    assert result == "builtin:len"
+
+def test_misc_builtin_int_valid_input_str():
+    result, env = run_program(Parser(Lexer("int -> \"14\"").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_misc_builtin_int_valid_input_float():
+    result, env = run_program(Parser(Lexer("int -> 13.11").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_misc_builtin_int_invalid_input():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("int -> \"absd\"").tokenize()).parse_program(), {})
+
+def test_misc_builtin_float_valid_string():
+    result, env = run_program(Parser(Lexer("float -> \"143\"").tokenize()).parse_program(), {})
+    assert result == 143.0
+
+def test_misc_builtin_float_valid_int():
+    result, env = run_program(Parser(Lexer("float -> 14").tokenize()).parse_program(), {})
+    assert result == 14.0
+
+def test_misc_builtin_float_invalid():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("float-> \"abc\"").tokenize()).parse_program(), {})
+
+def test_misc_builtin_bool_truthiness_non_zero_number():
+    result, env = run_program(Parser(Lexer("bool -> 14").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_bool_truthiness_zero():
+    result, nev = run_program(Parser(Lexer("bool -> 0").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_bool_truthiness_empty_string():
+    result, env = run_program(Parser(Lexer("bool -> \"\"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_bool_truthiness_populated_string():
+    result, env = run_program(Parser(Lexer("bool -> \"1413\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_bool_truthiness_populated_list():
+    result, env= run_program(Parser(Lexer("bool -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_bool_truthiness_empty_list():
+    result, env = run_program(Parser(Lexer("bool -> []").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_type_list():
+    result, env = run_program(Parser(Lexer("type -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == "list"
+
+def test_misc_builtin_type_is_function_positive_builtin():
+    result, env = run_program(Parser(Lexer("is_function -> len").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_misc_builtin_is_function_negative():
+    result, env = run_program(Parser(Lexer("is_function -> 14").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_misc_builtin_function_positive_lambda():
+    result, env = run_program(Parser(Lexer("fn id(x){x}\nis_function -> id").tokenize()).parse_program(), {})
+    assert result == True
