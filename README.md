@@ -29,7 +29,7 @@ Currently, the amplitude, frequency, and phase instructions are comments, becasu
 - Tau currently supportslet bindings, arithmetic with BODMAS precedence, integer and float literals, compariosn, booleans, if/elseif/else condditionals, strings, heterogeneous lists, and ;; comments
 - Functions are first-class values. Tau supports named fucntions, anonymous lambdas, clousres, recursion, currying, -> function application, and |> pipelining
 - Tau includes checkpoint and rewind primitives for capturig and restoring program environments, plus playground Step and Back controls for moving through execution states (and a --step flag for running in the terminal)
-- Strings use backlash escapes and mixed-type concatenation. 
+- Strings use backslash escapes and mixed-type concatenation. 
 - Lists support heterogeneous values and the ++ append operator
 - The dot operator supports postfix style operations such as x.name. The list operations .map and .filter are intentionally available only in this form as they operate exclusively on other functions
 - Tau has an effect-description vocabulary: dispatch!, reroute!, page!, and write! produce effect values rather than immediately perofrming real-world actions. commit! performs the commited effects, allowing speculative branches to describe actions without every branch executing them
@@ -100,4 +100,12 @@ Week 6:
 - Simple list builtins: len, is_empty, head, tail, last, init, reverse, sum, get, and set (to make a list unique and remove any duplicates) have been added to Tau
 
 Week 7:
-- 
+- Sine wave temporal backtracking scheduler - positive phases advance the focused speculative branch, negative phases rewind attention toward the spceculation orgin, and retained frontiers prevent completed work from being erased
+- logical ticks and fractional carry - fractional wave velocities accumulate until they become whole CEK steps, keeping execution deterministic and replayable
+- Deterministic branch switching - the next positve phase after rewinding switches to another live branch, failed branches switch focus immediately, the first halted branch wins, and only the winner's effects are kept
+- Scheduler event recording - tick, wave, direction, focus, switch, failure, and winner events are recorded as plain replayable data 
+- playground timeline visualisation - the playgrouind draws the sine wave and one lane per branch, showing forward movement, backward movement,switching, failure, winning, and pruning.
+- Wave controls - amplitude, frequency, and phase controls change the speculative exploration rhythm  and can change which branch wins
+- Failure visualisation - isolated failure, immediate focus switching, total speculation failure, and winenr selection are visible in the timeline diagram
+- Playground polish - spec/checkpoint/rewind syntax highlighting, clearer error output, improved visualisation layout, and step/back controls that use the same wave settings as run
+- simple misc builtins - str, int, float, bool, type, is_number, is_int, is_string, is_bool, is_float, is_list, and is_function added
