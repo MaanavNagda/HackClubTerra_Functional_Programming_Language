@@ -16,9 +16,16 @@ def steps(src):
 
 
 #returns JSON rather than python objects so Pyodide can hand scheduler data safely to JavaScript
-def spec_events(src):
+def spec_events(src, amplitude = None, frequency = None, phase= None):
     try:
-        result, env = run_program_machine(Parser(Lexer(src).tokenize()).parse_program(), {})
+        wave = {}
+        if amplitude  != None:
+            wave["amplitude"] = amplitude
+        if frequency != None:
+            wave["frequency"] = frequency
+        if phase != None:
+            wave["phase"] = phase
+        result, env = run_program_machine(Parser(Lexer(src).tokenize()).parse_program(), {}, wave)
         payload = {
             "ok": True,
             "result": str(result),
