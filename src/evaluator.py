@@ -127,6 +127,57 @@ class Partial():
                 raise Exception(f"get index out of range")
             return items[index]
 
+#Boolean is checked before integer because Python treats booleans as integers
+#Builtins and partials count as functions becasue Tau users can call them like closures
+def tau_type(value):
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "list"
+    if isinstance(value, closure) or isinstance(value, Builtin) or isinstance(value, Partial):
+        return "function"
+    if  isinstance(value,Effect):
+        return "effect"
+    return "unknown"
+
+
+#runtime objects use stable description because Python's default object representation contains memory address
+def tau_str(value, nested = False):
+    if isinstance(value, bool):
+        if value:
+            return "true"
+        else:
+            return "false"
+    if isinstance(value, str):
+        if nested:
+            return '"' + value + '"'
+        return value
+    if isinstance(value, list):
+        parts = []
+        for item in value:
+            parts.append(tau_str(item, True))
+        return "[" + ", ".join(parts) + "]"
+    if value is None:
+        return "none"
+    if isinstance(value, Partial):
+        return "partial:" + value.name.strip("<>") + "/" + str(len(value.args))
+    if isinstance(value, Builtin):
+        return "builtin:" + value.name
+    if isinstance(value, Effect):
+        effect_parts = []
+        for item in value.args:
+            effect_parts.append(tau_str(item, True))
+        return value.name +"("+ ", ".join(effect_parts) + ")"
+    if isinstance(value, closure):
+        return "fn(" + value.param + "){...}"
+    return str(value)
+
 
 #Builtins that take more than one argument - calling one returns a Partial instead of running, until enough args are collected
 #min, max, and mod each need two arguments, so they reuse the partial-application machinery built for map and filter
@@ -175,6 +226,16 @@ BUILTINS = {"print": Builtin("print"),
              "sum":Builtin("sum"),
              "get":Builtin("get"),
              "set":Builtin("set"),
+             "type":Builtin("type"),
+             "is_number":Builtin("is_number"),
+             "is_string":Builtin("is_string"),
+             "is_bool":Builtin("is_bool"),
+             "is_list":Builtin("is_list"),
+             "is_function":Builtin("is_function"),
+             "str":Builtin("str"),
+             "int":Builtin("int"),
+             "float":Builtin("float"),
+             "bool":Builtin("bool"),
             }
 
 #This runs the actual implementation of the builtin. It is shared with the machien so that both engines agree
@@ -199,6 +260,37 @@ def call_builtin(name, arg):
             return arg
         else:
             raise Exception("...")
+    #type returns the runtime kind of a value, so programs can inspect what kind of value they received
+    if name == "type":
+        return tau_type(arg)
+    #The predicates reuse tau_type so their answers always match the type builtin
+    if name == "is_number":
+        return tau_type(arg) == "int" or tau_type(arg) == "float"
+    if name == "is_string":
+        return tau_type(arg) == "string"
+    if name == "is_bool":
+        return tau_type(arg) == "bool"
+    if name == "is_list":
+        return tau_type(arg) == "list"
+    if name == "is_function":
+        return tau_type(arg) == "function"
+    #str uses tau_str so functions and effects have deterministic text representations/
+    if name == "str":
+        return tau_str(arg)
+    #int and float report conversion failure as Tau errors instead of leaking python conversion errors
+    if name == "int":
+        try:
+            return int(arg)
+        except Exception as e:
+            raise Exception(f"int cannot convert that value")
+    if name == "float":
+        try:
+            return float(arg)
+        except Exception as e:
+            raise Exception(f"float cannot convert that value")
+    #Bool uses ordinary truthiness: zero, empty strings and empty lists are false, other values are true/
+    if name == "bool":
+        return bool(arg)
     #The unary math builtins finish immediately because they do not need to collect any more arguments
     if name == "abs":
         return abs(require_maths_number(arg, name))
