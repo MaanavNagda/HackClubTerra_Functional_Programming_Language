@@ -1,4 +1,4 @@
-#48/48 tests passed successfully
+#49/49 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -405,6 +405,9 @@ def test_custom_wave_parameters_reach_spec_scheduler():
 #Following tests run on 12.12.26
 #All tests failed on 12.12.26 @22.01
 #Reviwer flagged issue, issue confirmed through test
+#Fixed discard statement in machine.py, so commit hidden effects are passed forwards
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @10.17
 def test_spec_winner_multiple_commits_print_in_order(capsys):
     result, env = run_program_machine(Parser(Lexer("spec{winner{commit! -> (page! -> \"first\")\n commit! -> (dispatch! ->\"second\")}}").tokenize()).parse_program(), {})
     out = capsys.readouterr().out
