@@ -90,6 +90,8 @@ class Lexer:
             elif char.isalpha() or char == '_':
                 #indetifiers and keywords go through read_identifier, which checks KEYWORDS onyl after reading the whole world
                 self.read_identifier(start_line, start_col)
+            elif char == "@":
+                self.read_path(start_line,start_col)
             elif char == '"':
                 #strings go through read_strigns which handles backslash escapes
                 self.read_string(start_line, start_col)
@@ -151,3 +153,27 @@ class Lexer:
                 return
             else:
                 value = value + self.advance()
+
+    #paths are single line literals begining with @
+    #path caracters are letters, digits, slash, dot, underscore, and hypyhen
+    #The suffix .absolute is reserved as a permission modifier rather than a filename
+    def read_path(self, start_line, start_col):
+        #consume the @
+        self.advance()
+        value = "" 
+        while self.peek() is not None and (self.peek().isalnum() or self.peek() == "/" or self.peek() == "." or self.peek() == "_" or self.peek() == "-"):
+            value += self.advance()
+        if value == "":
+            raise Exception (f"exepcted path after @")
+        suffix = ".absolute"
+        if value.endswith(suffix):
+            base = value[:-len(suffix)]
+            if base == "":
+                raise Exception(f"expected path before{suffix}")
+            self.emit(TokenType.PATH, base, start_line, start_col)
+            #@ is one charaacter, so the dot becomes after @ + the path text
+            dot_col = start_col + 1 + len(base)
+            self.emit(TokenType.DOT, ".", start_line, dot_col)
+            self.emit(TokenType.IDENT, "absolute", start_line, dot_col +1)
+        else:
+            self.emit(TokenType.PATH, value, start_line, start_col)

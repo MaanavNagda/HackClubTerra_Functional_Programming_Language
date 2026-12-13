@@ -1,9 +1,10 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, Path
 #Walks the AST that the parser produced, and then computes the values
 
 #Python's maths module gives us reliable numeric primitives, so Tau does not need to reimplement these by hand
 import math as maths
 
+import os
 
 #This is a runtime function value, and it captures the parameter, body, and environment when it is created
 class closure():
@@ -24,6 +25,14 @@ class Effect():
     def __init__(self, name, args):
         self.name = name
         self.args = args
+
+#TauPath is a string subclass so paths keep normal string behaviour
+#Allow_absolute records whether the explicit .absolute builtuin was applied 
+class TauPath(str):
+    def __new__(cls, value, allow_absolute=False):
+        obj = str.__new__(cls, value)
+        obj.allow_absolute = allow_absolute
+        return obj
 
 #the simple maths builtins only make sense on real numeric values
 #Booleans are rejected even though python treats them as numbers, because Tau treats True and False as separate values
@@ -68,6 +77,12 @@ class Partial():
         newArgs = self.args + (arg, )
         if len(newArgs) < BUILTIN_ARITY[self.name]:
             return Partial(self.name, newArgs)
+        if self.name == "write!":
+            path = newArgs[0]
+            content = newArgs[1]
+            if not isinstance(path, TauPath):
+                raise Exception(f"write! needs a path first")
+            return Effect("write!", (path, content))
         if self.name == "<map>":
             fn = newArgs[0]
             lst = newArgs[1]
@@ -136,6 +151,8 @@ def tau_type(value):
         return "float"
     if isinstance(value, int):
         return "int"
+    if isinstance(value, TauPath):
+        return "path"
     if isinstance(value, str):
         return "string"
     if isinstance(value, list):
@@ -154,6 +171,8 @@ def tau_str(value, nested = False):
             return "true"
         else:
             return "false"
+    if isinstance(value, TauPath):
+        return f"@{value}"
     if isinstance(value, str):
         if nested:
             return '"' + value + '"'
@@ -179,6 +198,41 @@ def tau_str(value, nested = False):
     return str(value)
 
 
+#Resolves a TauPath for a concrete file write
+#Unmarked relative paths must remain inside the curernt project working directory
+#Absolute host paths are accepted only when .absolute builtin is used
+def resolve_effect_path(path):
+    if not isinstance(path, TauPath):
+        raise Exception(f"write! needs a path")
+    raw_path = str(path)
+    if os.path.isabs(raw_path):
+        if not path.allow_absolute:
+            raise Exception(f"absolute paths need .absolute builtin")
+        return os.path.realpath(raw_path)
+    project_root = os.path.realpath(os.getcwd())
+    target = os.path.realpath(os.path.join(project_root, raw_path))
+    if os.path.commonpath([project_root, target]) != project_root:
+        raise Exception(f"relative paths must stay inside the project directory")
+    return target
+
+
+#Performs one commited effect
+#Scenario actions are determinisitc structured log records
+#write! is cocnrete: it writes text, overwriting any existing file at the resolved path.
+def perform_effect(effect):
+    if not isinstance(effect, Effect):
+        raise Exception(f"commit! needs an effect")
+    if effect.name == "write!":
+        path = effect.args[0]
+        content = effect.args[1]
+        target = resolve_effect_path(path)
+        os.makedirs(os.path.dirname(target), exist_ok = True)
+        with open(target, "w", encoding = "utf-8") as file:
+            file.write(tau_str(content))
+    elif effect.name not in {"dispatch!", "reroute!", "page!", "close!"}:
+        raise Exception(f"{effect.name} not recognised")
+    print(f"action {tau_str(effect)}")
+
 #Builtins that take more than one argument - calling one returns a Partial instead of running, until enough args are collected
 #min, max, and mod each need two arguments, so they reuse the partial-application machinery built for map and filter
 #split and join each collect a separator first, then the string or list they operate on
@@ -191,6 +245,7 @@ BUILTIN_ARITY = {"<map>": 2,
                  "split": 2,
                  "join": 2,
                  "get":2,
+                 "write!":2,
                  }
 
 
@@ -199,8 +254,10 @@ BUILTINS = {"print": Builtin("print"),
             "dispatch!": Builtin("dispatch!"),
             "reroute!": Builtin("reroute!"),
              "page!": Builtin("page!"),
+             "close!": Builtin("close!"),
              "write!": Builtin("write!"),
              "commit!": Builtin("commit!"),
+             "<absolute>":Builtin("<absolute>"),
              "<dot>": Builtin("<dot>"),
              "<map>": Builtin("<map>"),
              "<filter>": Builtin("<filter>"),
@@ -246,19 +303,23 @@ def call_builtin(name, arg):
         print(arg)
         return arg #This returns the variable so that the pipelines keep flowing
     #Effect builtins only describe the action - they runturn an Effect value, and NEVER perform it 
-    if name == "dispatch!" or name == "reroute!" or name == "page!" or name == "write!":
+    if name == "dispatch!" or name == "reroute!" or name == "page!"  or name == "close!":
         return Effect(name, (arg,))
     #commit! actually performs the effects - current version prints them as a stub; a list of the effects commited in order (full version todo)
     if name == "commit!":
         if isinstance(arg, list):
             for each in arg:
-                print(each.name, each.args)
+                perform_effect(each)
         else:
-            print(arg.name, arg.args)
+            perform_effect(arg)
         return arg
+    if name == "<absolute>":
+        if not isinstance(arg, TauPath):
+            raise Exception(f"absolute needs a path")
+        return TauPath(arg, True)
     #The runtime guard behind x.name - only closures, builtins, and lists may be dot receivers; scalars like strings and numbers are rejected
     if name == "<dot>":
-        if isinstance(arg, closure) or isinstance(arg, Builtin) or isinstance(arg, list):
+        if isinstance(arg, closure) or isinstance(arg, Builtin) or isinstance(arg, list) or isinstance(arg, TauPath):
             return arg
         else:
             raise Exception("...")
@@ -457,6 +518,8 @@ def evaluate(node, env):
         return node.value #literals evaluate to themselves
     if isinstance(node, Bool):
         return node.value #boolean literals also evaluate to themselves
+    if isinstance(node, Path):
+        return TauPath(node.value)
     if isinstance(node, Str):
         return node.value
     #each element is evaluated, and the results collected into a list value

@@ -1,5 +1,5 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec
-from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec, Path
+from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial, TauPath  #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
 from dataclasses import dataclass
 import math as maths
 from .rpn import eval_rpn, is_arith 
@@ -122,6 +122,8 @@ def step(control, env, kont):
         return (control.value, env, kont)
     if isinstance(control, Str):
         return (control.value, env, kont)
+    if isinstance(control, Path):
+        return (TauPath(control.value), env, kont)
     if isinstance(control, List):
         if not control.elements:
             return([], env, kont)
@@ -533,6 +535,8 @@ def fmt_val(v):
             return "true"
         else:
             return "false"
+    if isinstance(v, TauPath):
+        return f"@{v}"
     if isinstance(v, str):
         return '"' + v + '"'
     if isinstance(v, list):
@@ -564,6 +568,8 @@ def fmt_node(n):
             return "false"
     if isinstance(n, Str):
         return '"' + n.value + '"'
+    if isinstance(n, Path):
+        return f"@{n.value}"
     if isinstance(n, List):
         return "[" + ", ".join(fmt_node(element) for element in n.elements) + "]"
     if isinstance(n, Var):

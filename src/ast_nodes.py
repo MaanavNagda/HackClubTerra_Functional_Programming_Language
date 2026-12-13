@@ -63,6 +63,13 @@ class Str:
     line:int
     col: int
 
+#An @pat literal. The lexer stores teh path text withou the leading @
+@dataclass(frozen = True)
+class Path:
+    value:str
+    line:int
+    col:int
+
 #A list literal - [a,b,c]; hetereogenous by desing, elements can be a mix of datatypes
 @dataclass(frozen=True)
 class List:

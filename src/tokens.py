@@ -10,7 +10,7 @@ class TokenType(Enum):
     NUMBER = auto()  #For example "13" or "14"
     IDENT = auto()  #For example "x"or "banana" or "comet" 
     STRING = auto() #For example "Foxy" or "<14 :$ :&"
-
+    PATH = auto() #An @path literal, before it becomes a TauPath runtime value
     #keywords (add as functionality is written)
     LET = auto()
     IF = auto()

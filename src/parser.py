@@ -1,5 +1,5 @@
 from .tokens import Token, TokenType, KEYWORDS, SINGLE_CHAR_TOKENS
-from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
+from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, Path
 #The input is the tokens list, and the output is the AST nodes
 # Expression precendence is built into the function layering, and this helps it follow BODMAS
 #The deeper functions bind together more, and this is what allows things like * to be completed before +
@@ -10,6 +10,7 @@ RESERVED = {"print",
             "dispatch!",
             "reroute!",
             "page!",
+            "close!",
             "write!",
             "commit!",
             "map",
@@ -36,12 +37,14 @@ RESERVED = {"print",
             "get",
             "set",
             "init",
+            "absolute",
             }
 
 #names that only exist as x.names, never as plain -> or |>
 DOT_ONLY = {
     "map",
-    "filter"
+    "filter",
+    "absolute",
 }
 
 class Parser:
@@ -292,6 +295,8 @@ class Parser:
             return Bool(False, tok.line, tok.col)
         if tok.type == TokenType.STRING:
             return Str(tok.value, tok.line, tok.col)
+        if tok.type == TokenType.PATH:
+            return Path(tok.value, tok.line, tok.col)
         if tok.type == TokenType.IDENT:
             return Var(tok.value, tok.line, tok.col)
         if tok.type == TokenType.LPAREN:
