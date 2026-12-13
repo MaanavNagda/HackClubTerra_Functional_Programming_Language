@@ -1,4 +1,4 @@
-#49/49 tests passed successfully
+#50/50 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -421,6 +421,8 @@ def test_spec_winner_multiple_commits_print_in_order(capsys):
 
 
 #CEK machine stall test (suggested by reviewer)
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26@10.46
 def test_spec_wave_stall_raises_error():
     with pytest.raises(Exception, match="no speculative progress"):
         wave_settings = {"amplitude":0,"stall_limit":3}
