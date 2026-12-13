@@ -217,8 +217,17 @@ def step(control, env, kont):
             env2 = {**frame.savedEnv}
             env2[name] = v
             return (Body(frame.restStmts), env2, kont) 
+        #most dicarded expressions are pure, so restoring the saved environment is correct.
+        #However, commit! is different because it records hidden branch effects inside the environment.
+        #(issue flagged by reviewer)
+        #copy that hidden effect collection forward, ass otherwise each new statement forgets earlier commits
         if isinstance(frame, Discard):
-            return (Body(frame.restStmts), frame.savedEnv, kont)
+            if "<effects>" in env:
+                env2 = {**frame.savedEnv}
+                env2["<effects>"] = env["<effects>"]
+            else:
+                env2 = frame.savedEnv
+            return (Body(frame.restStmts), env2, kont)
         #checkpoint pops: snapshot the current env onto the <trail> lists inside env itself, capped at 100
         if isinstance(frame, CheckpointKont):
             try:
