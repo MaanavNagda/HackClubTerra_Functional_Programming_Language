@@ -1,4 +1,4 @@
-#50/50 tests passed successfully
+#53/53 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -430,3 +430,27 @@ def test_spec_wave_stall_raises_error():
     events = excinfo.value.spec_events
     assert events != []
     assert events[-1]["kind"] == "stall"
+
+#CEK machine tests on effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_machine_path_type():
+    result, env = run_program_machine(Parser(Lexer("type -> (@path -> \"out.txt\")").tokenize()).parse_program(), {})
+    assert result == "path"
+
+def test_machine_write_description(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program_machine(Parser(Lexer("write! -> (@path -> \"out.txt\") -> \"hello\"").tokenize()).parse_program(), {})
+    assert result.name == "write!"
+    assert str(result.args[0]) == "out.txt"
+    assert result.args[1] == "hello"
+    assert not (tmp_path / "out.txt").exists()
+
+def test_spec_winner_only_file_writes_commits(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program_machine(Parser(Lexer("spec{loser{commit! -> (write! -> (@path -> \"loser.txt\") -> \"loser\")\n14/0}, winner{commit! -> (write!->(@path ->\"winner.txt\") ->\"winner\")}}").tokenize()).parse_program(), {})
+    out = capsys.readouterr().out
+    assert (tmp_path/"winner.txt").read_text(encoding="utf-8") == "winner"
+    assert not (tmp_path/"loser.txt").exists()
+    assert "winner.txt" in out
+    assert "loser.txt" not in out

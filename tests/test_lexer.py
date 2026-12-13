@@ -1,4 +1,4 @@
-#46/46 tests successfuly
+#49/49 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -339,3 +339,25 @@ def test_remainder_operator_tokens():
     tokens = Lexer("14%13").tokenize()
     types = [t.type for t in tokens]
     assert types == [TokenType.NUMBER, TokenType.REMAINDER, TokenType.NUMBER, TokenType.EOF]
+
+
+#Lexer tests on the effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_path_constructor_tokens():
+    tokes = Lexer("@path").tokenize()
+    types = [t.type for t in tokes]
+    assert types == [TokenType.AT, TokenType.IDENT, TokenType.EOF]
+    assert tokes[1].value == "path"
+
+def test_path_absolute_constructor_tokens():
+    tokens = Lexer("@path.absolute").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.AT, TokenType.IDENT, TokenType.DOT, TokenType.IDENT, TokenType.EOF]
+    assert tokens[1].value == "path"
+    assert tokens[3].value == "absolute"
+
+def test_lone_at_token():
+    tokens = Lexer("@").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.AT, TokenType.EOF]

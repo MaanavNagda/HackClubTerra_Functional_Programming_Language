@@ -1,4 +1,4 @@
-#76/76 tests successfuly
+#82/82 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -572,3 +572,43 @@ def test_get_reserved():
 def test_set_reserved():
     with pytest.raises(Exception):
         Parser(Lexer("let set = 16").tokenize()).parse_program()
+
+
+#Parser tests on effects implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_path_constructor_parses():
+    ast = Parser(Lexer("@path -> \"out.txt\"").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Call)
+    assert root.func.name == "<path>"
+    assert isinstance(root.arg, Str)
+    assert root.arg.value == "out.txt"
+
+def test_path_absolute_constructor_parses():
+    ast = Parser(Lexer("@path.absolute -> \"/tmp/out.txt\"").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Call)
+    assert isinstance(root.func, Call)
+    assert root.func.func.name == "<absolute>"
+    assert isinstance(root.func.arg, Call)
+    assert root.func.arg.func.name == "<dot>"
+    assert root.func.arg.arg.name == "<path>"
+    assert root.arg.value == "/tmp/out.txt"
+
+def test_at_rejects_unknown_constructor():
+    with pytest.raises(Exception):
+        Parser(Lexer("@bogus -> \"out.txt\"").tokenize()).parse_program()
+
+def test_close_effect_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let close! = 13").tokenize()).parse_program()
+
+def test_write_effect_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let write! = 14").tokenize()).parse_program()
+
+def test_absolute_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let absolute = 11").tokenize()).parse_program()
+

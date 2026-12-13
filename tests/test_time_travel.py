@@ -341,3 +341,16 @@ def test_simple_misc_machine_trace_deterministic():
     assert first_trace[-1][0] == "halt"
     assert first_trace[-1][1] == ["int", True, "14"]
     assert [format_state(state) for state in first_trace] == [format_state(state) for state in second_trace]
+
+
+
+#Time travel tests on effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_path_trace_formats():
+    trace = run_stepped(Parser(Lexer("@path -> \"out.txt\"").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert any("@path(\"out.txt\")" in format_state(state) for state in trace)

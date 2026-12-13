@@ -1,4 +1,4 @@
-#236/236 tests successfuly
+#247/247 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1108,3 +1108,64 @@ def test_misc_builtin_is_float_positve():
 def test_misc_builtin_is_float_rejects_int():
     result, env = run_program(Parser(Lexer("is_float -> 13").tokenize()).parse_program(), {})
     assert result == False
+
+
+#evaluator tests on effect implementation
+#following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_writes_builtin():
+    result, env = run_program(Parser(Lexer("write! -> (@path -> \"out.txt\") -> \"u7\"").tokenize()).parse_program(), {})
+    assert result.name == "write!"
+    assert str(result.args[0]) == "out.txt"
+    assert result.args[1] == "u7"
+
+def test_path_cosntructor_type():
+    result, env = run_program(Parser(Lexer("type -> (@path -> \"out.txt\")").tokenize()).parse_program(), {})
+    assert result == "path"
+
+def test_path_absolute_marks_permission():
+    result, env = run_program(Parser(Lexer("@path.absolute -> \"/tmp/out.txt\"").tokenize()).parse_program(), {})
+    assert result == "/tmp/out.txt"
+    assert result.allow_absolute == True
+
+def test_close_effect_returns_description():
+    result, env = run_program(Parser(Lexer("close! -> \"bridge\"").tokenize()).parse_program(), {})
+    assert result.name == "close!"
+    assert result.args == ("bridge",)
+
+def test_path_constructor_rejects_non_string():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("@path -> 14").tokenize()).parse_program(), {})
+
+def test_write_first_argument_must_be_path():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("write! -> \"out.txt\" -> \"u7\"").tokenize()).parse_program(), {})
+
+def test_write_description_does_not_create_file(tmp_path, monkeypatch):
+     monkeypatch.chdir(tmp_path)
+     result, env = run_program(Parser(Lexer("write! -> (@path -> \"out.txt\") -> \"hello\"").tokenize()).parse_program(), {})
+     assert result.name == "write!"
+     assert not (tmp_path / "out.txt").exists()
+
+def test_commit_write_creates_relative_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program(Parser(Lexer("commit! -> (write!-> (@path -> \"out.txt\") -> \"hello\")").tokenize()).parse_program(), {})
+    assert result.name == "write!"
+    assert (tmp_path / "out.txt").read_text(encoding = "utf-8") == "hello"
+    assert 'action write!(@path("out.txt"), "hello")' in capsys.readouterr().out
+
+def test_comit_write_rejects_traversal(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(Exception, match = "relative paths must stay inside the project directory"):
+        run_program(Parser(Lexer("commit! ->  (write! -> (@path -> \"../outside.txt\")->\"hello\")").tokenize()).parse_program(), {})
+
+def test_commit_write_rejects_unmarked_absolute(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(Exception, match = "absolute paths need"):
+        run_program(Parser(Lexer("commit!-> (write! -> (@path -> \"/tmp/outside.txt\")->\"hello\")").tokenize()).parse_program(), {})
+
+def test_commit_write_absolute_permission(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program(Parser(Lexer('commit! -> (write! -> (@path.absolute ->"'+ str(tmp_path/"out.txt") + '") -> "hello")').tokenize()).parse_program(), {})
+    assert result.name == "write!"
+    assert (tmp_path / "out.txt").read_text(encoding ="utf-8") == "hello"

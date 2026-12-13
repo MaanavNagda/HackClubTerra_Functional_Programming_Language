@@ -1,4 +1,4 @@
-#85/85 tests passed successfully
+#86/86 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -545,3 +545,11 @@ def test_set_oracle():
 
 
 
+#oracle tests on effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @19.57
+def test_oracle_effects_equivalency():
+    source = "write! -> (@path -> \" out.txt\") -> \"u7\""
+    assert run_machine(source)[0].name == run(source)[0].name
+    assert run_machine(source)[0].args == run(source)[0].args
+    assert run_machine(source)[0].name == "write!"
