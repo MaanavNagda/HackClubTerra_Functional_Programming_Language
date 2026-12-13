@@ -1,4 +1,4 @@
-#53/53 tests passed successfully
+#55/55 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -454,3 +454,22 @@ def test_spec_winner_only_file_writes_commits(tmp_path, monkeypatch, capsys):
     assert not (tmp_path/"loser.txt").exists()
     assert "winner.txt" in out
     assert "loser.txt" not in out
+
+
+#CEK machine tests on playground integration of effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @22.42
+def test_machine_deferred_commit_does_not_write(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program_machine(Parser(Lexer("commit! -> (write! -> (@path -> \"out.txt\") -> \"hello\")").tokenize()).parse_program(), {}, perform = False)
+    assert result.name == "write!"
+    assert len(env["<effects>"]) == 1
+    assert not (tmp_path / "out.txt").exists()
+
+def test_machine_deferred_spec_preserves_winner_effect(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program_machine(Parser(Lexer("spec{loser{commit! -> (write! -> (@path -> \"loser.txt\")->\"loser\")\n14/0}, winner{commit! -> (write! -> (@path -> \"winner.txt\") -> \"winner\")}}").tokenize()).parse_program(), {}, perform = False)
+    assert not (tmp_path/"winner.txt").exists()
+    assert not (tmp_path/"loser.txt").exists()
+    assert len(env["<effects>"]) == 1
+    assert str(env["<effects>"][0].args[0]) == "winner.txt"

@@ -1,4 +1,4 @@
-#25/25 tests passed successfully
+#27/27 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -354,3 +354,17 @@ def test_path_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out
     assert "result:" in format_state(trace[-1])
     assert any("@path(\"out.txt\")" in format_state(state) for state in trace)
+
+
+#Time travel tests on playground integration of effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @22.42
+def test_deferred_effect_trace_formats_without_writing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    trace = run_stepped(Parser(Lexer("commit! -> (write! -> (@path -> \"out.txt\") -> \"hello\")").tokenize()).parse_program(), {}, perform = False)
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert "result:" in format_state(trace[-1])
+    assert not (tmp_path/"out.txt").exists()
+    assert len(trace[-1][2]["<effects>"]) == 1

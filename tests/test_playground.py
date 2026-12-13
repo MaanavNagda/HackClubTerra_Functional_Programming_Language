@@ -1,4 +1,4 @@
-#1/1 tests passed successfully
+#6/6 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -8,7 +8,7 @@ from src.machine import run_program_machine, step, Body, sine_velocity, velocity
 from src.machine import move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, record_spec_event
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.ast_nodes import BinOp, Number, Lambda
-from playground import spec_events
+from playground import spec_events, steps, read_effect_file, commit_step_effects
 import json
 import pytest
 
@@ -22,3 +22,48 @@ def test_spec_events_returns_stall_error_payload():
     assert "no speculative progress" in payload["error"]
     assert payload["events"] != []
     assert payload["events"][-1]["kind"] == "stall"
+
+
+#Playgroubnd test on playground integration of effect implementation
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @22.24
+def test_spec_events_captures_action_output():
+    payload = json.loads(spec_events("commit! -> (page! -> \"team\")"))
+    assert payload["ok"] == True
+    assert 'action page!("team")' in payload["output"]
+
+def test_read_effect_file_returns_content(tmp_path):
+    (tmp_path /"out.txt").write_text("hello", encoding ="utf-8")
+    payload = json.loads(read_effect_file(str(tmp_path/"out.txt")))
+    assert payload["ok"] == True
+    assert payload["content"] =="hello"
+
+def test_read_effect_file_missing_is_error_payload(tmp_path):
+    payload = json.loads(read_effect_file(str(tmp_path/"missing.txt")))
+    assert payload["ok"] == False
+    assert payload["error"] != ""
+
+def test_steps_defer_write_untril_final_commit(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    states = json.loads(steps("commit! -> (write! -> (@path -> \"out.txt\") -> \"hello\")"))
+    assert states != []
+    assert not (tmp_path /"out.txt").exists()
+    payload = json.loads(commit_step_effects())
+    second_payload = json.loads(commit_step_effects())
+    assert payload["ok"] == True
+    assert payload["count"] == 1
+    assert '@path("out.txt")' in payload["output"]
+    assert (tmp_path / "out.txt").read_text(encoding = "utf-8") == "hello"
+    assert second_payload["count"] == 0
+
+def test_steps_defer_spec_winner_file_write(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    states = json.loads(steps("spec{loser{commit! -> (write! -> (@path -> \"loser.txt\") -> \"loser\")\n13/0},winner{commit! -> (write! -> (@path -> \"winner.txt\") -> \"winner\")}}"))
+    assert states != []
+    assert not (tmp_path/"winner.txt").exists()
+    assert not (tmp_path/"loser.txt").exists()
+    payload = json.loads(commit_step_effects())
+    assert payload["ok"] == True
+    assert payload["count"] == 1
+    assert (tmp_path/"winner.txt").read_text(encoding = "utf-8") == "winner"
+    assert not (tmp_path/"loser.txt").exists()
