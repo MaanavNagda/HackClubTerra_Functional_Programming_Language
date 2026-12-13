@@ -422,8 +422,11 @@ def test_spec_winner_multiple_commits_print_in_order(capsys):
 
 #CEK machine stall test (suggested by reviewer)
 #Following tests run on 13.12.26
-#All passed successfully on 13.12.26@10.46
+#All passed successfully on 13.12.26@10.53
 def test_spec_wave_stall_raises_error():
-    with pytest.raises(Exception, match="no speculative progress"):
-        wave_settings = {"amplitude":0,"stall_limit":3}
-        run_program_machine(Parser(Lexer("spec{only{let x = 13 + 14 \nx}}").tokenize()).parse_program(), {}, wave_settings)
+    with pytest.raises(Exception, match = "no speculative progress") as excinfo:
+        wave_settings = {"amplitude":0, "stall_limit": 3}
+        run_program_machine(Parser(Lexer("spec{only{let x = 14 + 13\n x}}").tokenize()).parse_program(), {}, wave_settings)
+    events = excinfo.value.spec_events
+    assert events != []
+    assert events[-1]["kind"] == "stall"
