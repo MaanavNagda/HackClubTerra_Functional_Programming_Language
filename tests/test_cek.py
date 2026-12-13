@@ -399,3 +399,19 @@ def test_custom_wave_parameters_reach_spec_scheduler():
     assert len(tick_events)>=2
     assert tick_events[0]["wave"] == pytest.approx(0.57)
     assert tick_events[1]["wave"] == pytest.approx(0.07)
+
+
+#CEK machine regression test (suggested by reviwer)
+#Following tests run on 12.12.26
+#All tests failed on 12.12.26 @22.01
+#Reviwer flagged issue, issue confirmed through test
+def test_spec_winner_multiple_commits_print_in_order(capsys):
+    result, env = run_program_machine(Parser(Lexer("spec{winner{commit! -> (page! -> \"first\")\n commit! -> (dispatch! ->\"second\")}}").tokenize()).parse_program(), {})
+    out = capsys.readouterr().out
+    first_position = out.find("first")
+    second_position = out.find("second")
+    assert out.count("first") == 1
+    assert out.count("second") == 1
+    assert first_position >= 0
+    assert second_position >=0
+    assert first_position < second_position
