@@ -16,6 +16,10 @@ WAVE_PHASE = 0
 #The drift is deliberately positive. It is a pacing bias rather than a strict progress requirement because negative phases do not erase retained branch frontiers. It makes forward exploration slightly longer than the rewind and switch time, and because it is multiplied by amplitude, scaling the wave scales the oscillations and forward bias together
 WAVE_DRIFT = 0.14
 
+#This is a safety limit for degenerate wave settings
+#It is delilberately large so ordinary low-amplityde waves still have time to acvcumulate fractional movement.
+STALL_LIMIT = 1000
+
 #Calculates how quickly Tau's temporal focus is moving at one logical tick. Positive values move the focused branch forward, negative values begin a rewind and switch phase and zero pauses movement. The helper is separate from the contest loop so the playground and tests can inspect exactly the same sine wave that the scheduler uses.
 def sine_velocity(tick, amplitude = WAVE_AMPLITUDE, frequency=WAVE_FREQUENCY, phase=WAVE_PHASE, wave_drift=WAVE_DRIFT):
     wave = amplitude * (maths.sin(frequency * tick + phase)+ wave_drift)
@@ -403,6 +407,7 @@ def run_spec(spec_node, env, wave = None):
     amplitude = wave.get("amplitude", WAVE_AMPLITUDE)
     frequency = wave.get("frequency", WAVE_FREQUENCY)
     phase = wave.get("phase", WAVE_PHASE)
+    stall_limit = wave.get("stall_limit", STALL_LIMIT)
     active = []
     for index in range(0, len(timelines)):
         active.append(index)
@@ -410,6 +415,7 @@ def run_spec(spec_node, env, wave = None):
     focus = 0
     tick = 0
     carry = 0
+    ticks_without_progress = 0
     events= []
     for index in range(0, len(timelines)):
         entry = timelines[index]
@@ -436,6 +442,7 @@ def run_spec(spec_node, env, wave = None):
         entry = timelines[focus]
         failed = False
         try:
+            focus_before = entry["focus"]
             move_temporal_focus(entry, whole_steps)
             record_spec_event(events, "tick", tick, velocity, direction, focus, entry["label"], whole_steps, entry["focus"], entry["frontier"])
         except Exception as e:
@@ -457,6 +464,29 @@ def run_spec(spec_node, env, wave = None):
                 return finish_spec_contest(timelines, focus, entry["state"], env, events)
             if direction == -1:
                 switch_after_rewind= True
+        #Forward movement through retained states also counts as progress.
+        #Frontier growth is not required becasue a positive phase may first be catching up after a rewind
+        if failed or entry["focus"] > focus_before:
+            ticks_without_progress = 0
+        else:
+            ticks_without_progress += 1
+        if active != [] and ticks_without_progress >= stall_limit:
+            detail = f"no speculative progress for {stall_limit} logical ticks"
+            record_spec_event(
+                events,
+                "stall",
+                tick,
+                velocity,
+                direction,
+                focus,
+                timelines[focus]["label"],
+                detail,
+                timelines[focus]["focus"],
+                timelines[focus]["frontier"]
+            )
+            error = Exception(detail)
+            error.spec_events = events
+            raise error
         tick += 1
     error  = Exception(f" all spec branches failed")
     error.spec_events = events  #Tooling can still inspect failures when no winner exists

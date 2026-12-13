@@ -418,3 +418,10 @@ def test_spec_winner_multiple_commits_print_in_order(capsys):
     assert first_position >= 0
     assert second_position >=0
     assert first_position < second_position
+
+
+#CEK machine stall test (suggested by reviewer)
+def test_spec_wave_stall_raises_error():
+    with pytest.raises(Exception, match="no speculative progress"):
+        wave_settings = {"amplitude":0,"stall_limit":3}
+        run_program_machine(Parser(Lexer("spec{only{let x = 13 + 14 \nx}}").tokenize()).parse_program(), {}, wave_settings)
