@@ -1,5 +1,5 @@
 from .tokens import Token, TokenType, KEYWORDS, SINGLE_CHAR_TOKENS
-from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, Path
+from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
 #The input is the tokens list, and the output is the AST nodes
 # Expression precendence is built into the function layering, and this helps it follow BODMAS
 #The deeper functions bind together more, and this is what allows things like * to be completed before +
@@ -287,6 +287,11 @@ class Parser:
         if self.peek().type == TokenType.SPEC:
             return self.parse_spec()
         tok = self.advance()
+        if tok.type == TokenType.AT:
+            name_tok = self.expect(TokenType.IDENT)
+            if name_tok.value != "path":
+                raise Exception(f"Excpected path after @")
+            return Var("<path>", tok.line, tok.col)
         if tok.type == TokenType.NUMBER:
             return Number(tok.value, tok.line, tok.col)
         if tok.type == TokenType.TRUE:
@@ -295,8 +300,6 @@ class Parser:
             return Bool(False, tok.line, tok.col)
         if tok.type == TokenType.STRING:
             return Str(tok.value, tok.line, tok.col)
-        if tok.type == TokenType.PATH:
-            return Path(tok.value, tok.line, tok.col)
         if tok.type == TokenType.IDENT:
             return Var(tok.value, tok.line, tok.col)
         if tok.type == TokenType.LPAREN:

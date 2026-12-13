@@ -1,4 +1,4 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, Path
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
 #Walks the AST that the parser produced, and then computes the values
 
 #Python's maths module gives us reliable numeric primitives, so Tau does not need to reimplement these by hand
@@ -172,7 +172,9 @@ def tau_str(value, nested = False):
         else:
             return "false"
     if isinstance(value, TauPath):
-        return f"@{value}"
+        if value.allow_absolute:
+            return '@path.absolute("' + str(value) + '")'
+        return '@path("' + str(value) + '")'
     if isinstance(value, str):
         if nested:
             return '"' + value + '"'
@@ -258,6 +260,8 @@ BUILTINS = {"print": Builtin("print"),
              "write!": Builtin("write!"),
              "commit!": Builtin("commit!"),
              "<absolute>":Builtin("<absolute>"),
+             "<path>": Builtin("<path>"),
+             "<path-absolute>":Builtin("<path-absolute>"),
              "<dot>": Builtin("<dot>"),
              "<map>": Builtin("<map>"),
              "<filter>": Builtin("<filter>"),
@@ -302,6 +306,10 @@ def call_builtin(name, arg):
     if name == "print":
         print(arg)
         return arg #This returns the variable so that the pipelines keep flowing
+    if name == "<path>":
+        return TauPath(require_string(arg, "@path"), False)
+    if name == "<path-absolute>":
+        return TauPath(require_string(arg, "@path.absolute"), True)
     #Effect builtins only describe the action - they runturn an Effect value, and NEVER perform it 
     if name == "dispatch!" or name == "reroute!" or name == "page!"  or name == "close!":
         return Effect(name, (arg,))
@@ -314,12 +322,12 @@ def call_builtin(name, arg):
             perform_effect(arg)
         return arg
     if name == "<absolute>":
-        if not isinstance(arg, TauPath):
-            raise Exception(f"absolute needs a path")
-        return TauPath(arg, True)
+        if not isinstance(arg, Builtin) or arg.name != "<path>":
+            raise Exception(f"absolute needs @path")
+        return Builtin("<path-absolute>")
     #The runtime guard behind x.name - only closures, builtins, and lists may be dot receivers; scalars like strings and numbers are rejected
     if name == "<dot>":
-        if isinstance(arg, closure) or isinstance(arg, Builtin) or isinstance(arg, list) or isinstance(arg, TauPath):
+        if isinstance(arg, closure) or isinstance(arg, Builtin) or isinstance(arg, list):
             return arg
         else:
             raise Exception("...")
@@ -518,8 +526,6 @@ def evaluate(node, env):
         return node.value #literals evaluate to themselves
     if isinstance(node, Bool):
         return node.value #boolean literals also evaluate to themselves
-    if isinstance(node, Path):
-        return TauPath(node.value)
     if isinstance(node, Str):
         return node.value
     #each element is evaluated, and the results collected into a list value
