@@ -355,7 +355,7 @@ def build_contest_report(timelines, winner_index, winner_value):
     return report
 
 #finishes the contest, replays only the winner effects, and stores report for .report bindings
-def finish_spec_contest(timelines, winner_index, winner_state, parent_env, events):
+def finish_spec_contest(timelines, winner_index, winner_state, parent_env, events, perform = True):
     winner_value = winner_state[1]
     winner_env = winner_state[2]
     if "<effects>" in winner_env:
@@ -365,9 +365,13 @@ def finish_spec_contest(timelines, winner_index, winner_state, parent_env, event
 
     report = build_contest_report(timelines, winner_index, winner_value)
     #losing branch effects are never performed because only the winner's env is inspected
-    if effects != []:
-        call_builtin("commit!", effects)
     contest_env = {**parent_env}
+    if effects != []:
+        if perform:
+            call_builtin("commit!", effects)
+        else:
+            #deferred mode preserves the winner effecs in order instead of executring them while a trace is merely being generated
+            contest_env["<effects>"] = contest_env.get("<effects>", []) + effects
     contest_env["<contest>"] = report  #the report is hidden under an internal key so normal programs cannot confuse it with user data
     contest_env["<spec_events>"] = events #hiddent internal key, following the same pattern as contest
     return (winner_value, contest_env)
@@ -400,7 +404,7 @@ def record_spec_event(events, kind, tick, wave, direction, focus, label = None, 
     return event
 
 #steps active branch states round-robin in one Python thread until the first branch halts
-def run_spec(spec_node, env, wave = None):
+def run_spec(spec_node, env, wave = None, perform = True):
     timelines = spawn_spec_timelines(spec_node, env)
     if wave == None:
         wave = {}
@@ -461,7 +465,7 @@ def run_spec(spec_node, env, wave = None):
         if not failed:
             if entry["state"][0] == "halt":
                 record_spec_event(events, "winner", tick, velocity, direction, focus, entry["label"])
-                return finish_spec_contest(timelines, focus, entry["state"], env, events)
+                return finish_spec_contest(timelines, focus, entry["state"], env, events, perform)
             if direction == -1:
                 switch_after_rewind= True
         #Forward movement through retained states also counts as progress.
@@ -495,31 +499,37 @@ def run_spec(spec_node, env, wave = None):
 
     
 #driver-facing wrapper that treats a spec control as one atomic parent-machine step
-def step_with_spec(control, env, kont, wave = None):
+def step_with_spec(control, env, kont, wave = None, perform = True):
     if isinstance(control, Spec):
-        winner_value, contest_env = run_spec(control, env, wave)
+        winner_value, contest_env = run_spec(control, env, wave, perform)
         return (winner_value, contest_env, kont)  #the paused parent continuation is preserved so the winner rejoins the caller
     return step(control, env, kont)
         
 #the driver
 #starts with the whole program as a Body and steps until halt
 #it returns the same (result, env) as run_program, as the CEK machine is a replacement for it
-def run_program_machine(statements,env, wave = None):
+def run_program_machine(statements,env, wave = None, perform = True):
     #Every program starts with the builtins bound, aso user bindings can still shadow them, as env is merged over the builtins
     env = {**BUILTINS, **env}
+    if not perform:
+        #The hidden collection makes ordinary commit! calls built descriptions instead of executing while a trace is generated
+        env["<effects>"] = []
     state = (Body(statements), env, [])
     while state[0] != "halt":
-        state = step_with_spec(state[0], state[1], state[2], wave)
+        state = step_with_spec(state[0], state[1], state[2], wave, perform)
     return (state[1], state[2])
 
 #This is a stepper. It is the same driver as the run_program_machine, but it records every state into a tracelist
 #trace[0] is the starting state, and trace[-1] is the halt state --> this powers both the step-forward feature, and later the rewind feature
-def run_stepped(statements, env, wave = None):
+def run_stepped(statements, env, wave = None, perform = True):
     env = {**BUILTINS, **env}
+    if not perform:
+        #The hidden collection makes ordinary commit! calls built descriptions instead of executing while a trace is generated 
+        env["<effects>"] = []
     state = (Body(statements), env, [])
     trace = [state]
     while state[0] != "halt":
-        state = step_with_spec(state[0], state[1], state[2], wave)
+        state = step_with_spec(state[0], state[1], state[2], wave, perform)
         trace.append(state)
     return trace
 
