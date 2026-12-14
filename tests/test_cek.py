@@ -1,4 +1,4 @@
-#55/55 tests passed successfully
+#56/56 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -10,7 +10,7 @@ from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Di
 from src.machine import record_spec_event
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
-
+from pathlib import Path
 
 
 
@@ -473,3 +473,19 @@ def test_machine_deferred_spec_preserves_winner_effect(tmp_path, monkeypatch):
     assert not (tmp_path/"loser.txt").exists()
     assert len(env["<effects>"]) == 1
     assert str(env["<effects>"][0].args[0]) == "winner.txt"
+
+
+
+#CEK machine tests on bridge closure example
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @23.55
+def test_bridge_closure_scenario_end_to_end(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    result, env = run_program_machine(Parser(Lexer((Path(__file__).resolve().parents[1] / "examples" / "bridge_closure_what_if.tau").read_text(encoding ="utf-8")).tokenize()).parse_program(), {})
+    assert result == "bridge closure committed"
+    assert (tmp_path/"closure-plan.txt").read_text(encoding="utf-8") == "central bridge closed; traffic rerouted to north road"
+    assert capsys.readouterr().out.strip().splitlines() == [
+        'action close!("central bridge")',
+        'action reroute!("traffic to north road")',
+        'action write!(@path("closure-plan.txt"), "central bridge closed; traffic rerouted to north road")'
+    ]

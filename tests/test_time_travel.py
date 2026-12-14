@@ -1,4 +1,4 @@
-#27/27 tests passed successfully
+#28/28 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -8,6 +8,7 @@ from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Di
 from src.ast_nodes import BinOp, Number
 from src.rpn import eval_rpn
 import pytest
+from pathlib import Path
 
 #Following tests ran on 15.11.26
 #All passed successfully on 15.11.26 @14.51
@@ -368,3 +369,16 @@ def test_deferred_effect_trace_formats_without_writing(tmp_path, monkeypatch):
     assert "result:" in format_state(trace[-1])
     assert not (tmp_path/"out.txt").exists()
     assert len(trace[-1][2]["<effects>"]) == 1
+
+
+
+#Time travel tests on bridge closure example
+#Following tests run on 13.12.26
+#All passed successfully on 13.12.26 @23.55
+def test_bridge_closure_scenario_playground_payload(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    trace= run_stepped(Parser(Lexer((Path(__file__).resolve().parents[1] / "examples" / "bridge_closure_what_if.tau").read_text(encoding="utf-8")).tokenize()).parse_program(), {}, perform = False)
+    assert trace[-1][1] == "bridge closure committed"
+    assert not (tmp_path / "closure-plan.txt").exists()
+    assert len(trace[-1][2]["<effects>"]) == 3
+    assert "result:" in format_state(trace[-1])

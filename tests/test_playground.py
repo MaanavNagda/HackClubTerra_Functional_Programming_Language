@@ -1,4 +1,4 @@
-#6/6 tests passed successfully
+#7/7 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -11,6 +11,7 @@ from src.ast_nodes import BinOp, Number, Lambda
 from playground import spec_events, steps, read_effect_file, commit_step_effects
 import json
 import pytest
+from pathlib import Path
 
 
 #Playground test on stall
@@ -67,3 +68,20 @@ def test_steps_defer_spec_winner_file_write(tmp_path, monkeypatch):
     assert payload["count"] == 1
     assert (tmp_path/"winner.txt").read_text(encoding = "utf-8") == "winner"
     assert not (tmp_path/"loser.txt").exists()
+
+
+
+#Playground tests on bridge closure examples
+#Following tests run on 13.12.26 @23.55
+def test_briddge_closure_scenario_playgroudn_payload(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    payload = json.loads(spec_events((Path(__file__).resolve().parents[1] / "examples" / "bridge_closure_what_if.tau").read_text(encoding="utf-8")))
+    assert payload["ok"] == True
+    assert payload["result"] == "bridge closure committed"
+    assert payload["output"].strip().splitlines() == [
+        'action close!("central bridge")',
+        'action reroute!("traffic to north road")',
+        'action write!(@path("closure-plan.txt"), "central bridge closed; traffic rerouted to north road")'
+    ]
+    assert (tmp_path / "closure-plan.txt").read_text(encoding = "utf-8") == "central bridge closed; traffic rerouted to north road"
+    assert any(event["kind"] == "winner" and event["label"] == "close_bridge" for event in payload["events"])
