@@ -109,3 +109,14 @@ Week 7:
 - Failure visualisation - isolated failure, immediate focus switching, total speculation failure, and winenr selection are visible in the timeline diagram
 - Playground polish - spec/checkpoint/rewind syntax highlighting, clearer error output, improved visualisation layout, and step/back controls that use the same wave settings as run
 - simple misc builtins - str, int, float, bool, type, is_number, is_int, is_string, is_bool, is_float, is_list, and is_function added
+
+Week 8:
+- Concrete effect system - dispatch!, reroute!, page!, close!, and write! produce effect descriptions, while commit! performs only effects from the winning speculative timeline
+- Constructor paths - @path -> "relative-file" creates a sandboxed relative path, while @path.absolute -> "/absolute/file" explicitly permits absolute-path writes
+- Safe file writes - write! is curried path-then-content, writes real UTF-8 files only when commited, rejects relative-path traversal, and requires .absolute for absolute paths
+- Ordered winner-only efects - speculative branches collect effects without executing them, multuiple commited effects remain ordered across statements, losing branch effects are discraded, and the only the winning branch's collection is replayed
+- Structured action output - committed effects prodcue visible action ... lines rather than hidden side effects
+- Playground effect integration - Run displays committed action output, written Pyodide files can be inspected or downloaded, and Step defers trace-gerneation effects before committing them exactly once at the final displayed state
+- First end to end what if scenario examples/bridge_closure_what_if.tau compares bridge response timelines; the fast clsoe_bridge timeline wins, writes closure-plan.txt, and demonstrates that losign inspection/monityoring actions never execute
+- Browser verification - the scenario winner, action log, wave/lane visualisation, pyodide file inspection/download, and Step's deferred one time write were manually verified in the playground
+- First advanced string builtin - words, splits text into whitespace separated words, ignoring repeated whitesapce and returning an empty list for empty input
