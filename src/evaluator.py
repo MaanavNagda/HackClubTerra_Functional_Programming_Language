@@ -275,6 +275,7 @@ BUILTINS = {"print": Builtin("print"),
              "upper":Builtin("upper"),
              "lower":Builtin("lower"),
              "trim":Builtin("trim"),
+             "words": Builtin("words"),
              "split":Builtin("split"),
              "join":Builtin("join"),
              "head":Builtin("head"),
@@ -384,7 +385,9 @@ def call_builtin(name, arg):
     if name == "lower":
         return require_string(arg, name).lower()
     if name == "trim":
-        return require_string(arg, name).strip()    
+        return require_string(arg, name).strip()
+    if name == "words":
+        return require_string(arg, name).split()
     #len supports both lists and strings because both are ordered collections with a meaningful length
     if name == "len":
         if isinstance(arg, list) or isinstance(arg, str):

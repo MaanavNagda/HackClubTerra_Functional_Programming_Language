@@ -1,4 +1,4 @@
-#28/28 tests passed successfully
+#29/29 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -381,4 +381,17 @@ def test_bridge_closure_scenario_playground_payload(tmp_path, monkeypatch):
     assert trace[-1][1] == "bridge closure committed"
     assert not (tmp_path / "closure-plan.txt").exists()
     assert len(trace[-1][2]["<effects>"]) == 3
+    assert "result:" in format_state(trace[-1])
+
+
+
+#Time travel tests on words builtin
+#Following tests run on 14.12.26 
+#All passed successfully on 14,12.26 @00.56
+def test_words_trace_formats():
+    trace = run_stepped(Parser(Lexer("words -> \" central   bridge\"").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "env:" in out and "kont:" in out
+    assert trace[-1][1] == ["central", "bridge"]
     assert "result:" in format_state(trace[-1])

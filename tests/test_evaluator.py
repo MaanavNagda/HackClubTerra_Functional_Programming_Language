@@ -1,4 +1,4 @@
-#247/247 tests successfuly
+#250/250 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1169,3 +1169,19 @@ def test_commit_write_absolute_permission(tmp_path, monkeypatch):
     result, env = run_program(Parser(Lexer('commit! -> (write! -> (@path.absolute ->"'+ str(tmp_path/"out.txt") + '") -> "hello")').tokenize()).parse_program(), {})
     assert result.name == "write!"
     assert (tmp_path / "out.txt").read_text(encoding ="utf-8") == "hello"
+
+
+#Evaluator tests on words builtin
+#Following tests run on 14.11.26 
+#All passed successfully on 14.11.26 @00.56
+def test_builtin_words():
+    result, env = run_program(Parser(Lexer("words -> \" central bridge closed \"").tokenize()).parse_program(), {})
+    assert result == ["central", "bridge", "closed"]
+
+def test_builtin_words_empty_string():
+    result, env = run_program(Parser(Lexer("words -> \"\"").tokenize()).parse_program(), {})
+    assert result == []
+
+def test_builtin_words_rejects_non_string():
+    with pytest.raises(Exception, match = "words needs a string"):
+        run_program(Parser(Lexer("words -> 14").tokenize()).parse_program(), {})

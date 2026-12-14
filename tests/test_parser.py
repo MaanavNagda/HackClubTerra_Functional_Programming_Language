@@ -1,4 +1,4 @@
-#82/82 tests successfuly
+#83/83 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -611,4 +611,13 @@ def test_write_effect_reserved():
 def test_absolute_builtin_reserved():
     with pytest.raises(Exception):
         Parser(Lexer("let absolute = 11").tokenize()).parse_program()
+
+
+
+#Parser tests on words builtin
+#Following tests run on 14.12.26
+#All passed successfully on 14.12.26 @00.56
+def test_words_builtin_reserved():
+    with pytest.raises(Exception):
+        Parser(Lexer("let words = 14").tokenize()).parse_program()
 

@@ -1,4 +1,4 @@
-#86/86 tests passed successfully
+#87/87 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -553,3 +553,12 @@ def test_oracle_effects_equivalency():
     assert run_machine(source)[0].name == run(source)[0].name
     assert run_machine(source)[0].args == run(source)[0].args
     assert run_machine(source)[0].name == "write!"
+
+
+#Oracle tests on words builtin 
+#Following tests run on 14.12.26
+#All passed successfully on 14.12.25
+def test_words_oracle():
+    source = "words -> \" central bridge  closed\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == ["central", "bridge", "closed"]
