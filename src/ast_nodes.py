@@ -91,6 +91,56 @@ class Spec:
     line:int
     col:int
 
+#A complete positional ADT construction, such as #Success("Closed", 14)
+#Fields contain ordinary expression AST nodes and evaluates left-to-right
+@dataclass(frozen=True)
+class ADTConstructor:
+    tag:str
+    fields:list
+    line:int
+    col:int
+
+
+#A variable inside a pattern; it binds part of the matched value locally
+@dataclass(frozen=True)
+class PatternVar:
+    name:str
+    line:int
+    col:int
+
+
+#A wildcard inside a pattern; it matches without binding anything
+@dataclass(frozen = True)
+class PatternWildcard:
+    line:int
+    col:int
+
+#A constructor pattern such as #Success(message, _)
+#Files contains only PatternVar or PatternWildcard nodes currently
+@dataclass(frozen=True)
+class ConstructorPattern:
+    tag:str
+    fields:list
+    line:int
+    col:int
+
+
+#One match arm: Pattern along with the statement body are evaluated when it matches
+@dataclass(frozen=True)
+class MatchArm:
+    pattern:object
+    body:list
+    line:int
+    col:int
+
+#A pattern matching expression
+#Arms are inspecte din source order after value has been evaluated exactly once
+@dataclass(frozen= True)
+class Match:
+    value:object
+    arms:list
+    line:int
+    col:int
 
 
 #A named function definition. It binds the name to the function in the env.

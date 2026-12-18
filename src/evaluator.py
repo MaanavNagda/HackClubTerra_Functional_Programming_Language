@@ -1,9 +1,9 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar,PatternWildcard, Match
 #Walks the AST that the parser produced, and then computes the values
 
 #Python's maths module gives us reliable numeric primitives, so Tau does not need to reimplement these by hand
 import math as maths
-
+from dataclasses import dataclass
 import os
 
 #This is a runtime function value, and it captures the parameter, body, and environment when it is created
@@ -33,6 +33,15 @@ class TauPath(str):
         obj = str.__new__(cls, value)
         obj.allow_absolute = allow_absolute
         return obj
+
+#Runtie value representation of a positional tagged-union value
+#Frozen dataclass equality gives Tau structural ADT equality
+#Same tag plus structurally equal positional fields
+@dataclass(frozen = True)
+class TauADT:
+    tag:str
+    fields:tuple
+
 
 #the simple maths builtins only make sense on real numeric values
 #Booleans are rejected even though python treats them as numbers, because Tau treats True and False as separate values
@@ -153,6 +162,8 @@ def tau_type(value):
         return "int"
     if isinstance(value, TauPath):
         return "path"
+    if isinstance(value, TauADT):
+        return "adt"
     if isinstance(value, str):
         return "string"
     if isinstance(value, list):
@@ -175,6 +186,13 @@ def tau_str(value, nested = False):
         if value.allow_absolute:
             return '@path.absolute("' + str(value) + '")'
         return '@path("' + str(value) + '")'
+    if isinstance(value, TauADT):
+        if value.fields == ():
+            return "#" + value.tag
+        parts = []
+        for field in value.fields:
+            parts.append(tau_str(field, nested=True))
+        return "#" + value.tag + "(" + ", ".join(parts) + ")"
     if isinstance(value, str):
         if nested:
             return '"' + value + '"'
@@ -509,6 +527,34 @@ def apply_op(op, left, right):
     raise Exception(f"unknown operator")
 
 
+
+#Matches one pattern agains one runtime value
+#Returns a binding dictionary on success and None on failure (which is an important distinction, as a wildcard legitimately succeeds with an EMPTY binding dictionary)
+def match_pattern(pattern, value):
+    if isinstance(pattern, ConstructorPattern):
+        if not isinstance(value, TauADT):
+            return None
+        if pattern.tag != value.tag:
+            return None
+        if len(pattern.fields) != len(value.fields):
+            return None
+        bindings = {}
+        for index in range(len(pattern.fields)):
+            field_pattern = pattern.fields[index]
+            field_value = value.fields[index]
+            if isinstance(field_pattern, PatternVar):
+                bindings[field_pattern.name] = field_value
+
+            #PatternWildcard intentionally binds nothing
+
+        return bindings
+    if isinstance(pattern, PatternVar):
+        return {pattern.name:value}
+    if isinstance(pattern, PatternWildcard):
+        return {}
+    return None
+
+
 #evaluate() handles the expressions
 #evaluates a single AST node -> a value
 # env is a dictionary (name -> value) that holds all the current bindings
@@ -534,6 +580,26 @@ def evaluate(node, env):
     #each element is evaluated, and the results collected into a list value
     if isinstance(node, List):
         return [evaluate(element, env) for element in node.elements]
+    if isinstance(node, ADTConstructor):
+        evaluated_fields = []
+
+        #evaluate positional fields strictly left to right before creating the immutable tagged value
+        for field in node.fields:
+            evaluated_fields.append(evaluate(field, env))
+        return TauADT(node.tag, tuple(evaluated_fields))
+    if isinstance(node, Match):
+        target = evaluate(node.value, env)  #The target evaluates once and only once
+        for arm in node.arms:
+            bindings = match_pattern(arm.pattern, target)
+
+            #wildchard matches llegitemately produce an empty dictionary
+            if bindings is not None:
+                arm_env = {**env}
+                arm_env.update(bindings)
+                
+                #arm bindings are local becasue only this copied environment is used
+                return run_program(arm.body, arm_env)[0]
+        raise Exception(f"no matching pattern at line {node.line}, column {node.col}")
     if isinstance(node, If):
         cond  = evaluate(node.cond,env) #evaluates the condition first
         if cond:

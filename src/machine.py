@@ -1,5 +1,5 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec
-from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial, TauPath  #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec, ADTConstructor, Match, ConstructorPattern, PatternVar, PatternWildcard
+from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial, TauPath, TauADT, match_pattern  #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
 from dataclasses import dataclass
 import math as maths
 from .rpn import eval_rpn, is_arith 
@@ -26,7 +26,7 @@ def sine_velocity(tick, amplitude = WAVE_AMPLITUDE, frequency=WAVE_FREQUENCY, ph
     return wave
 
 #Converts the continuous wave velocity into discrete CEK work
-#The wave produces fractional movement, but the machine can only perform whole steps, so the leftover fraction is stored in a signed carry for later ticks. 
+#The wave produces fractional movement, but the machine cagn only perform whole steps, so the leftover fraction is stored in a signed carry for later ticks. 
 #The carry is added before truncation because several small velocities may combine into one step; positive and negative fractions can also cancel each other instead of being rouded away
 #Truncation must be towards zero rather than the floor: floor(-1.4) would incorrectly produce two backwards steps, while the velocity only  contains 1 backward step
 #This helper deliberately does not reset the carry on branch switches or failures - that is scheduler  policy and belongs in the contest loop rather than in the arithmetic conversion
@@ -46,7 +46,7 @@ def velocity_to_steps(velocity, carry):
 #a control is finished when it holds a real value. 
 #This can be a number, a boolean, None, Builtin, or a closure. Bool is checked before int, as in python every bool is also an int
 def is_value(x):
-    return isinstance(x, bool) or isinstance(x, int) or isinstance(x, float) or isinstance(x, str) or isinstance(x, list) or x is None or isinstance(x, closure) or isinstance(x, Builtin) or isinstance(x, Effect) or isinstance(x, Partial)
+    return isinstance(x, bool) or isinstance(x, int) or isinstance(x, float) or isinstance(x, str) or isinstance(x, list) or x is None or isinstance(x, closure) or isinstance(x, Builtin) or isinstance(x, Effect) or isinstance(x, Partial) or isinstance(x, TauADT)
 
 #waiting for the right operand, then the operator can be applied
 @dataclass(frozen=True)
@@ -104,6 +104,23 @@ class ListKont:
     accValues:object
     savedEnv:object
 
+#Collecting positional ADT fields left to right
+#Tag is retained white restExprs are evaluated aand accValues accumulates finished field values
+@dataclass(frozen = True)
+class ADTKont:
+    tag:str
+    restExprs:list
+    accValues:object
+    savedEnv:object
+
+#The match target has finishedor is still evaluating
+#arms are retrained in source order; savedEnv is the environment outside the match
+@dataclass(frozen=True)
+class MatchKont:
+    arms:list
+    savedEnv:object
+
+
 #checkpoint's work is deferred to a kont frame - when it pops, the evn snaphsot is pushed onto the trail
 @dataclass(frozen=True)
 class CheckpointKont:
@@ -126,6 +143,14 @@ def step(control, env, kont):
         if not control.elements:
             return([], env, kont)
         return (control.elements[0], env, [ListKont(control.elements[1:], [], env)] + kont)
+    if isinstance(control, ADTConstructor):
+        if control.fields == []:
+            return TauADT(control.tag, ()), env, kont
+        #evaluate the firs poisitonal field and retain the tag along with remaining fields in the continuation
+        return control.fields[0], env, [(ADTKont(control.tag, control.fields[1:], [], env))] + kont
+    if isinstance(control, Match):
+        #evaluate the taraget first and retain all arms in source order
+        return control.value, env, [MatchKont(control.arms, env)] + kont
     if isinstance(control, Var):
         if control.name in env:
             return(env[control.name], env, kont)
@@ -257,7 +282,25 @@ def step(control, env, kont):
             if frame.restExprs:
                 return (frame.restExprs[0], frame.savedEnv, [ListKont(frame.restExprs[1:], acc, frame.savedEnv)] + kont)
             return (acc, env, kont)
+        if isinstance(frame, ADTKont):
+            acc= frame.accValues + [v]
+            if frame.restExprs != []:
+                return frame.restExprs[0], frame.savedEnv, [(ADTKont(frame.tag, frame.restExprs[1:], acc, frame.savedEnv))] + kont
+            return TauADT(frame.tag, tuple(acc)), env, kont
+        if isinstance(frame, MatchKont):
+            for arm in frame.arms:
+                bindings = match_pattern(arm.pattern, v)
+                if bindings is not None:
+                    env2 = {**frame.savedEnv}
+                    env2.update(bindings)
 
+                    #effects committed while calculating the target must not be forgotten
+                    if "<effects>" in env:
+                        env2["<effects>"] = env["<effects>"]
+                    return Body(arm.body), env2, kont
+            raise Exception(f"no matching pattern")
+
+        
 #creates one independent timeline entry for every labelled spec branch
 def spawn_spec_timelines(spec_node, env):
     timelines = []
@@ -547,6 +590,11 @@ def fmt_val(v):
         if v.allow_absolute:
             return '@path.absolute("' + str(v) + '")'
         return '@path("' + str(v) + '")'
+    if isinstance(v, TauADT):
+        if v.fields == ():
+            return "#" + v.tag
+        field_text = ", ".join(fmt_val(field) for field in v.fields)
+        return "#" + v.tag + "(" + field_text + ")"
     if isinstance(v, str):
         return '"' + v + '"'
     if isinstance(v, list):
@@ -565,6 +613,23 @@ def fmt_val(v):
         return "fn(" + v.param + "){...}"
     return str(v)
 
+
+#Pattermn nodes area not expressions, so they need a separate compact formatter
+#The recursive constructor field formatting is future-proof
+#only permits indentifiers and wildcards as direct fields
+def fmt_pattern(p):
+    if isinstance(p, ConstructorPattern):
+        if p.fields == []:
+            return "#" + p.tag
+        field_text = ", ".join(fmt_pattern(field) for field in p.fields)
+        return "#" + p.tag + "(" + field_text + ")"
+    if isinstance(p, PatternVar):
+        return p.name
+    if isinstance(p, PatternWildcard):
+        return "_"
+    return str(p)
+
+
 def fmt_node(n):
     #Ast node -> tuaish source string
     # this is sued for control, and for theexpression fields inside kont frmaes
@@ -580,6 +645,11 @@ def fmt_node(n):
         return '"' + n.value + '"'
     if isinstance(n, List):
         return "[" + ", ".join(fmt_node(element) for element in n.elements) + "]"
+    if isinstance(n,  ADTConstructor):
+        if n.fields == []:
+            return "#" + n.tag
+        field_text = ", ".join(fmt_node(field) for field in n.fields)
+        return "#" + n.tag + "(" + field_text + ")"
     if isinstance(n, Var):
         return n.name
     if isinstance(n, BinOp):
@@ -602,6 +672,12 @@ def fmt_node(n):
         for (label, statements) in n.branches:
             pieces.append(label + "{" + fmt_node(statements) + "}")
         return "spec{" + ", ".join(pieces) + "}"
+    if isinstance(n, Match):
+        pieces = []
+        for arm in n.arms:
+            peice = fmt_pattern(arm.pattern) + "{" + fmt_node(arm.body) + "}"
+            pieces.append(peice)
+        return "match " + fmt_node(n.value) + "{" + ", ".join(pieces) + "}"
     if isinstance(n, Body):
         return "{" + fmt_node(n.statements) + "}"
     if isinstance(n, list):
@@ -639,6 +715,10 @@ def fmt_frame(f):
         return "Discard(" + str(len(f.restStmts)) + " left)"
     if isinstance(f, ListKont):
         return "ListKont(" + str(len(f.restExprs)) + " left)"
+    if isinstance(f, ADTKont):
+        return "ADTKont(" + f.tag + ", " + str(len(f.restExprs)) + " left)"
+    if isinstance(f, MatchKont):
+        return "MatchKont(" + str(len(f.arms)) + " arms)"
     if isinstance(f, CheckpointKont):
         return "CheckpointKont(" + str(len(f.restStmts)) + " left)"
     if isinstance(f, RewindKont):

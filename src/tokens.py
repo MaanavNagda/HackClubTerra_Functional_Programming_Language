@@ -22,6 +22,7 @@ class TokenType(Enum):
     CHECKPOINT = auto() #Snapshots the current env so rewind can restore it later
     REWIND = auto()  #restores the most recent checkpointed env
     SPEC = auto() #starts a superposition block whose labelled branches contest to finish first
+    MATCH = auto() #starts a pattern-matching expression
 
     #operators
     PLUS = auto() #+
@@ -60,6 +61,8 @@ class TokenType(Enum):
     APPEND = auto() #The ++ operator, which concatenates lists
     DOT = auto() #The . operator, has two functions. Firstly, if it is between two numbers, it signifies a float. For example, 14.0 or 13.11 would use the dot operator to be treated as floats. secondly, it can be used as a function.builtin, whcich signifies that the builtin is acting on the function. This can onyl be used with functions, not regular expressions (some builtins may ONLY work on functions, in which case the .builtin is their only form. Others that can also work with expressions will have the . syntax for functions, the -> syntax for expressions and the |> syntax for piping expressions)
     AT = auto() #The @ prefix used by the @path constuctor
+    HASH = auto() #prefix used by positional ADT constructors
+
 
 #A token is its category, its payload, and where it was in the source.
 #A value is either an integer (for numbers), or a name (for identifiers). Simple operators just carry their character itself.
@@ -83,7 +86,8 @@ KEYWORDS = {"let": TokenType.LET,
             "fn": TokenType.FN,
             "checkpoint": TokenType.CHECKPOINT,
             "rewind": TokenType.REWIND,
-            "spec": TokenType.SPEC
+            "spec": TokenType.SPEC,
+            "match": TokenType.MATCH,
             }
 
 #A dictionary of single chars that are their own token type (mainly the different mathematical operators and symbols)
@@ -104,7 +108,8 @@ SINGLE_CHAR_TOKENS = {
     "]": TokenType.RBRACKET,
     ",": TokenType.COMMA,
     ".": TokenType.DOT,
-    "@": TokenType.AT
+    "@": TokenType.AT,
+    "#": TokenType.HASH,
 }
 
 #A dictionary of char pairs that are their own token type (mainly the comparison operators)

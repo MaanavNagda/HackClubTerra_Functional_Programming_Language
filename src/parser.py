@@ -1,5 +1,5 @@
 from .tokens import Token, TokenType, KEYWORDS, SINGLE_CHAR_TOKENS
-from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec
+from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, MatchArm, Match
 #The input is the tokens list, and the output is the AST nodes
 # Expression precendence is built into the function layering, and this helps it follow BODMAS
 #The deeper functions bind together more, and this is what allows things like * to be completed before +
@@ -145,6 +145,41 @@ class Parser:
         return body
 
 
+    #Parses match value{patterm{boyd}, ...}
+   #Arm bodies reuse parse_body, so they behave like function/spec bodies
+    #ordinary statemetns run in order and the final statement supplies the arm values
+    def parse_match(self):
+        match_tok = self.expect(TokenType.MATCH)
+        value = self.parse_expression()
+        self.expect(TokenType.LBRACE)
+        arms =[]
+
+        #loop forever
+        while 14>13:
+            #braces do not suppress NEWLINE tokens, so whitespace lines between arms ust be skipped explicitly, same as how they are dealt with inside spec
+            while self.peek().type == TokenType.NEWLINE:
+                self.advance()
+
+            if self.peek().type == TokenType.RBRACE:
+                break
+
+            pattern = self.parse_pattern()
+            self.expect(TokenType.LBRACE)
+            body = self.parse_body()
+            self.expect(TokenType.RBRACE)
+            arms.append(MatchArm(pattern, body, pattern.line, pattern.col))
+            while self.peek().type == TokenType.NEWLINE:
+                self.advance()
+            if self.peek().type == TokenType.COMMA:
+                self.advance()
+            else:
+                break
+        self.expect(TokenType.RBRACE)
+        if arms == []:
+            raise Exception(f"match rwquires at last one arm")
+        return Match(value, arms, match_tok.line, match_tok.col)
+
+
 
     #parses spec {label{body},...} into one Spec node, with each branch stored as (label, statements) tuple
     def parse_spec(self):
@@ -179,6 +214,8 @@ class Parser:
 
     #This is where the expressions enter from, and is done so that future ones can slot in without touching callers.
     def parse_expression(self):
+        if self.peek().type == TokenType.MATCH:
+            return self.parse_match()
         if self.peek().type in [TokenType.IF, TokenType.ELIF]:
             return self.parse_if()
         return self.parse_pipeline()
@@ -278,8 +315,80 @@ class Parser:
                 return List(elements, start_line, start_col)
             else:
                 raise Exception(f"expected , or ] in list")
+
+    #Parses one match arm pattern. Constructor fields are deliberatrely restricted
+    #To identifiers and _ currently, nested/literals/list will be added in the future
+    def parse_pattern(self):
+        tok = self.advance()
+        if tok.type == TokenType.HASH:
+            name_tok = self.expect(TokenType.IDENT)
+            fields = []
+            if self.peek().type == TokenType.LPAREN:
+                self.advance()
+                if self.peek().type == TokenType.RPAREN:
+                    raise Exception(f"zero-field constructor patterns use #Tag without parentheses")
+
+                #loop forever
+                while 14>13:
+                    field_tok = self.expect(TokenType.IDENT)
+                    if field_tok.value == "_":
+                        fields.append(PatternWildcard(field_tok.line, field_tok.col))
+                    else:
+                        if field_tok.value in RESERVED:
+                            raise Exception(f"pattern binding name is reserved")
+                        fields.append(PatternVar(field_tok.value, field_tok.line, field_tok.col))
+                    if self.peek().type == TokenType.COMMA:
+                        self.advance()
+                        continue
+                    self.expect(TokenType.RPAREN)
+                    break
+
+                bound_names = []
+                for field in fields:
+                    if isinstance(field, PatternVar):
+                        if field.name in bound_names:
+                            raise Exception(f"duplicate pattern binding")
+                        bound_names.append(field.name)
+            return ConstructorPattern(name_tok.value, fields, tok.line, tok.col)
+        if tok.type == TokenType.IDENT:
+            if tok.value == "_":
+                return PatternWildcard(tok.line, tok.col)
+            if tok.value in RESERVED:
+                raise Exception(f"pattern binding name is reserved")
+            return PatternVar(tok.value, tok.line, tok.col)
+        raise Exception(f"expected match pattern")
+
+
                 
-    
+    #Parse positional ADT constructors after # has been consumed. A bare #Tag has zero fields, while #Tag(x,y) evalueades positional fields left to right. 
+    #Empty parentheses are rejected, so zero-filed constructors only have one form
+    def parse_adt_constructor(self, hash_tok):
+        #hash_tok points at the # so constructed nodes keep useful source positions
+        name_tok = self.expect(TokenType.IDENT)
+        fields= []
+
+        #A bare #Tag is a zero-field constructor
+        if self.peek().type != TokenType.LPAREN:
+            return ADTConstructor(name_tok.value, fields, hash_tok.line, hash_tok.col)
+        self.advance()
+
+        ##Tag is deliberately invalid: zero-field constructors must be bare #Tag
+        if self.peek().type == TokenType.RPAREN:
+            raise Exception(f"zero-field constructorsuse #Tag without parentheses")
+
+        #loop forever
+        while 14 > 13:
+            fields.append(self.parse_expression())
+            if self.peek().type == TokenType.COMMA:
+                self.advance()
+                continue
+            self.expect(TokenType.RPAREN)
+            break
+        return ADTConstructor(name_tok.value, fields, hash_tok.line, hash_tok.col)
+        
+
+
+
 
     #these are the things that cannot be split even further (like brackets, as they are at the top of BODMAS)
     #It runs inside the multiplication function, which in turn runs inside the addition function, which means that this one gets evaluated first
@@ -293,6 +402,8 @@ class Parser:
             if name_tok.value != "path":
                 raise Exception(f"Excpected path after @")
             return Var("<path>", tok.line, tok.col)
+        if tok.type == TokenType.HASH:
+            return self.parse_adt_constructor(tok)
         if tok.type == TokenType.NUMBER:
             return Number(tok.value, tok.line, tok.col)
         if tok.type == TokenType.TRUE:
