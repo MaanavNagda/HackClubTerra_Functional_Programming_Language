@@ -1,4 +1,4 @@
-#250/250 tests successfuly
+#268/268 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1185,3 +1185,86 @@ def test_builtin_words_empty_string():
 def test_builtin_words_rejects_non_string():
     with pytest.raises(Exception, match = "words needs a string"):
         run_program(Parser(Lexer("words -> 14").tokenize()).parse_program(), {})
+
+
+
+#Evaluator tests on ADT and matching
+#Following tests run on 19.12.26
+#All passed successfully on 19.12.26 @21.57
+def test_zero_field_adt_value():
+    result, env = run_program(Parser(Lexer("#Unknown").tokenize()).parse_program(), {})
+    assert result.tag == "Unknown"
+    assert result.fields == ()
+
+def test_positional_adt_fields_evaluate():
+    result, env = run_program(Parser(Lexer("#Success(14 + 13, \"closed\")").tokenize()).parse_program(), {})
+    assert result.tag == "Success"
+    assert result.fields == (27, "closed")
+
+def test_nested_adt_value():
+    result, env = run_program(Parser(Lexer("#Outer(#Inner(14), [13])").tokenize()).parse_program(), {})
+    assert result.tag == "Outer"
+    assert result.fields[0].tag == "Inner"
+    assert result.fields[0].fields == (14,)
+    assert result.fields[1] == [13]
+
+def test_adt_structural_equality_one():
+    result, env = run_program(Parser(Lexer("#Ok(14) == #Ok(14)").tokenize()).parse_program(), {})
+    assert result is True
+
+def test_adt_structural_equality_two():
+    result, env = run_program(Parser(Lexer("#Ok(14) == #Ok(13)").tokenize()).parse_program(), {})
+    assert result is False
+
+def test_adt_structural_equality_three():
+    result, env = run_program(Parser(Lexer("#Ok(14) == #Bad(14)").tokenize()).parse_program(), {})
+    assert result is False
+
+def test_adt_structural_equality_four():
+    result, env = run_program(Parser(Lexer("#Ok(14) == #Ok(14,13)").tokenize()).parse_program(), {})
+    assert result is False
+
+def test_adt_type():
+    result, env = run_program(Parser(Lexer("type -> #Successs(14)").tokenize()).parse_program(), {})
+    assert result == "adt"
+
+def test_adt_str():
+    result, env = run_program(Parser(Lexer("str -> #Success(\"closed\", 14)").tokenize()).parse_program(), {})
+    assert result == "#Success(\"closed\", 14)"
+
+def test_match_constructor_destructures_fields():
+    result, env = run_program(Parser(Lexer("let outcome = #Success(\"closed\", 14)\nmatch outcome{#Success(message, attempts){message}, #Failure(reason, code){reason}, _{\"unknown\"}}").tokenize()).parse_program(), {})
+    assert result == "closed"
+
+def test_match_requires_exact_arity():
+    result, env = run_program(Parser(Lexer("match #Success(14){#Success(message, extra){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert result == "fallback"
+
+def test_match_zero_field_constructor():
+    result, env = run_program(Parser(Lexer("match #Unknown{#Unknown{13}, _{13}}").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_match_variable_pattern_binds_whole_value():
+    result, env = run_program(Parser(Lexer("match #Unknwon{other{type -> other}, _{\"bad\"}}").tokenize()).parse_program(), {})
+    assert result == "adt"
+
+def test_constructor_pattern_rejectes_non_adt():
+    result, env = run_program(Parser(Lexer("match 14{#Success(x){x}, _{13}}").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_match_multistatement_arm():
+    result, env = run_program(Parser(Lexer("match #Success(14){#Success(x){let y = x + 13\ny}, _{11}}").tokenize()).parse_program(), {})
+    assert result == 27
+
+def test_match_uses_first_matching_arm():
+    result, env = run_program(Parser(Lexer("match #Success(14){other{\"variable\"}, #Success(x){\"constrcutor\"}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert result == "variable"
+
+def test_match_bindings_do_not_escape():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("let outcome = #Success(\"hidden\", 14)\nmatch outcome{#Success(message, _){message}, _{\"bad\"}}\nmessage").tokenize()).parse_program(), {})
+
+def test_match_matching_pattern():
+    with pytest.raises(Exception, match = "no matching pattern"):
+        run_program(Parser(Lexer("match #Unknown{#Success(x){x}}").tokenize()).parse_program(), {})
+

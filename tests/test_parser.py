@@ -1,4 +1,4 @@
-#83/83 tests successfuly
+#93/93 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -6,7 +6,7 @@ from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
 from src.tokens import TokenType
-from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind, Spec
+from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, Match
 import pytest
 #Helper function
 def run(source):
@@ -621,3 +621,85 @@ def test_words_builtin_reserved():
     with pytest.raises(Exception):
         Parser(Lexer("let words = 14").tokenize()).parse_program()
 
+
+
+#Parser tests on ADT and matching
+#Following tests run on 19.12.26
+#All passed successfully on 19.12.26 @21.57
+def test_zero_field_adt_constructor_node():
+    ast = Parser(Lexer("#Unknown").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, ADTConstructor)
+    assert root.tag == "Unknown"
+    assert root.fields == []
+
+def test_positional_adt_constructor_node():
+    ast = Parser(Lexer("#Success(14 + 13, \"closed\")").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, ADTConstructor)
+    assert root.tag == "Success"
+    assert len(root.fields) == 2
+    assert isinstance(root.fields[0], BinOp)
+    assert root.fields[0].op == "+"
+    assert isinstance(root.fields[1], Str)
+    assert root.fields[1].value == "closed"
+
+def test_nested_adt_constructor_fields():
+    ast = Parser(Lexer("#Outer(#Inner(14), [13])").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, ADTConstructor)
+    assert root.tag == "Outer"
+    assert isinstance(root.fields[0], ADTConstructor)
+    assert root.fields[0].tag == "Inner"
+    assert isinstance(root.fields[1], List)
+    assert root.fields[1].elements[0].value == 13
+
+def test_empty_constructor_parentheses_rejected():
+    with pytest.raises(Exception, match = f"without parentheses"):
+        Parser(Lexer("#Unknown()").tokenize()).parse_program()
+
+
+def test_constructor_missing_comma_rejected():
+    with pytest.raises(Exception):
+        Parser(Lexer("#Success(14 13)").tokenize()).parse_program()
+
+def test_match_node_shape():
+    ast = Parser(Lexer("match outcome{#Success(message, _){message}, other{14}, _{13}}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Match)
+    assert isinstance(root.value, Var)
+    assert root.value.name == "outcome"
+    assert len(root.arms) == 3
+    assert isinstance(root.arms[0].pattern, ConstructorPattern)
+    assert root.arms[0].pattern.tag == "Success"
+    assert isinstance(root.arms[0].pattern.fields[0], PatternVar)
+    assert root.arms[0].pattern.fields[0].name == "message"
+    assert isinstance(root.arms[0].pattern.fields[1], PatternWildcard)
+    assert isinstance(root.arms[1].pattern, PatternVar)
+    assert root.arms[1].pattern.name == "other"
+    assert isinstance(root.arms[2].pattern, PatternWildcard)
+
+def test_zero_field_constrcutor_pattern_shape():
+    ast = Parser(Lexer("match outcome{#Unknown{14}, _{13}}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Match)
+    assert isinstance(root.arms[0].pattern, ConstructorPattern)
+    assert root.arms[0].pattern.tag == "Unknown"
+    assert root.arms[0].pattern.fields == []
+
+def test_duplicate_constructor_pattern_parentheses_rejected():
+    with pytest.raises(Exception, match = "duplicate pattern binding"):
+        Parser(Lexer("match outcome{#Success(message, message){14}, _{13}}").tokenize()).parse_program()
+        
+def test_empty_constructor_pattern():
+    with pytest.raises(Exception, match = "without parentheses"):
+        Parser(Lexer("match outcome{#Success(){13}, _{14}}").tokenize()).parse_program()
+
+#Following test run on 19.12.26
+#All tests failed on 19.12.26 @21.57
+#Typo in parser.py leading to mismatched error messages (fixed)
+#Following tests rerun on 19.12.26
+#All passed successfully on 22.04
+def test_empty_match_rejected():
+    with pytest.raises(Exception, match = "match requires at least one arm"):
+        Parser(Lexer("match outcome{}").tokenize()).parse_program()

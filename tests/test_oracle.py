@@ -1,4 +1,4 @@
-#87/87 tests passed successfully
+#92/92 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -7,7 +7,7 @@ from src.parser import Parser
 from src.evaluator import run_program
 from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
-from src.machine import record_spec_event
+from src.machine import record_spec_event, ADTKont, MatchKont
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
 
@@ -562,3 +562,40 @@ def test_words_oracle():
     source = "words -> \" central bridge  closed\""
     assert run_machine(source)[0] == run(source)[0]
     assert run_machine(source)[0] == ["central", "bridge", "closed"]
+
+
+
+
+#Oracle tests on ADT and matching
+#Following tests run on 19.12.26
+#All passed successfully on 19.12.26 @21.57
+def test_machine_oracle_adt_constructor_shape():
+    source = "#Success(14 + 13, \"closed\")"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0].tag == "Success"
+    assert run_machine(source)[0].fields == (27, "closed")
+
+def test_machine_oracle_machine_destructuring():
+    source = "let outcome = #Success(\"closed\", 14)\nmatch outcome{#Success(message, attempts){message}, _{\"fallback\"}}"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "closed"
+
+def test_machine_oracle_match_exact_arity_fallback():
+    source = "match #Success(14){#Success(message, extra){message}, _{13}}"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 13
+
+def test_oracle_machine_bindings_do_not_escape():
+    source = "let outcome = #Success(\"hidden\", 14)\nmatch outcome{#Success(message, _){message}, _{\"bad\"}}\nmessage"
+    with pytest.raises(Exception):
+        run_machine(source)
+    with pytest.raises(Exception):
+        run(source)
+
+def test_oracle_no_matching_pattern():
+    source = "match #Unknown{#Success(x){x}}"
+    with pytest.raises(Exception, match = "no matching pattern"):
+        run_machine(source)
+    with pytest.raises(Exception, match = "no matching pattern"):
+        run(source)
+

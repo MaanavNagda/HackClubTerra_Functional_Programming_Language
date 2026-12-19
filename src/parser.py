@@ -176,7 +176,7 @@ class Parser:
                 break
         self.expect(TokenType.RBRACE)
         if arms == []:
-            raise Exception(f"match rwquires at last one arm")
+            raise Exception(f"match requires at least one arm")
         return Match(value, arms, match_tok.line, match_tok.col)
 
 

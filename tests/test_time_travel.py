@@ -1,4 +1,4 @@
-#29/29 tests passed successfully
+#32/32 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -395,3 +395,32 @@ def test_words_trace_formats():
         assert "control:" in out and "env:" in out and "kont:" in out
     assert trace[-1][1] == ["central", "bridge"]
     assert "result:" in format_state(trace[-1])
+
+
+#Time travel tests on ADT and matching#
+#Following tests run on 19.12.26
+#All passed successfully on 19.12.26 @21.57'
+def test_adt_constructor_trace_formats():
+    trace = run_stepped(Parser(Lexer("#Success(\"closed\", 14)").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert any("ADTKont" in format_state(state) for state in trace)
+    assert "result:#Success(\"closed\", 14)" in format_state(trace[-1])
+    assert "result:" in format_state(trace[-1])
+
+def test_match_trace_format():
+    trace = run_stepped(Parser(Lexer("let outcome = #Success(\"closed\", 14)\n match outcome {#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert "result:" in format_state(trace[-1])
+    assert any("MatchKont" in format_state(state) for state in trace)
+    assert "result:\"closed\"" in format_state(trace[-1])
+
+def test_adt_match_trace_steps_and_determinism():
+    trace = run_stepped(Parser(Lexer("let outcome = #Success(\"closed\", 14)\nmatch outcome{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    for i in range(0, len(trace) - 1):
+        assert step(trace[i][0], trace[i][1], trace[i][2]) == trace[i+1]
+    second_trace = run_stepped(Parser(Lexer("let outcome = #Success(\"closed\", 14)\nmatch outcome{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]

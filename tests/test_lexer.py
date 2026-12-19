@@ -1,4 +1,4 @@
-#49/49 tests successfuly
+#55/55 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -361,3 +361,40 @@ def test_lone_at_token():
     tokens = Lexer("@").tokenize()
     types = [t.type for t in tokens]
     assert types == [TokenType.AT, TokenType.EOF]
+
+
+
+#Lexer tests on ADT and matching
+#Following tests run on 19.12.26
+#All passed successfullly on 19.12.26 @21.57
+def test_adt_constructor_tokens():
+    tokens = Lexer("#Success(\"closed\", 14)").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.HASH, TokenType.IDENT, TokenType.LPAREN, TokenType.STRING, TokenType.COMMA, TokenType.NUMBER, TokenType.RPAREN, TokenType.EOF]
+    assert tokens[1].value == "Success"
+
+def test_match_tokens():
+    tokens = Lexer("match outcome{#Uknown{14}, _{13}}").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.MATCH, TokenType.IDENT, TokenType.LBRACE, TokenType.HASH, TokenType.IDENT, TokenType.LBRACE, TokenType.NUMBER, TokenType.RBRACE, TokenType.COMMA, TokenType.IDENT, TokenType.LBRACE, TokenType.NUMBER, TokenType.RBRACE, TokenType.RBRACE, TokenType.EOF]
+
+def test_hash():
+    tokens = Lexer("#").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.HASH, TokenType.EOF]
+
+def test_match_simple():
+    tokens = Lexer("match").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.MATCH, TokenType.EOF]
+
+def test_match_prefix_stays_identifier():
+    tokens = Lexer("matchx").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.IDENT, TokenType.EOF]
+    assert tokens[0].value == "matchx"
+
+def test_multiline_constructor_has_no_newline_token():
+    tokens = Lexer("#Success(14,\n13)").tokenize()
+    types = [t.type for t in tokens]
+    assert types == [TokenType.HASH, TokenType.IDENT, TokenType.LPAREN, TokenType.NUMBER, TokenType.COMMA, TokenType.NUMBER, TokenType.RPAREN, TokenType.EOF]

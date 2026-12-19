@@ -1,11 +1,11 @@
-#56/56 tests passed successfully
+#60/60 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
 from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
-from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch
+from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch, ADTKont, MatchKont
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.machine import record_spec_event
 from src.ast_nodes import BinOp, Number, Lambda
@@ -489,3 +489,30 @@ def test_bridge_closure_scenario_end_to_end(tmp_path, monkeypatch, capsys):
         'action reroute!("traffic to north road")',
         'action write!(@path("closure-plan.txt"), "central bridge closed; traffic rerouted to north road")'
     ]
+
+
+#CEK Machine only tests on ADT and matching
+#Following tests run on 19.12.26
+#All passed successfully on 19.12.26
+def test_step_constructor_pushes_adt_frame():
+    (control, env, kont) = step(Parser(Lexer("#Success(14,13)").tokenize()).parse_program()[0], {}, [])
+    assert control.value == 14
+    assert isinstance(kont[0], ADTKont)
+    assert kont[0].tag == "Success"
+    assert len(kont[0].restExprs) == 1
+
+def test_step_match_pushes_match_frame():
+    (control, env, kont) = step(Parser(Lexer("match outcome{#Unknown{14}, _{13}}").tokenize()).parse_program()[0], {}, [])
+    assert control.name == "outcome"
+    assert isinstance(kont[0], MatchKont)
+    assert len(kont[0].arms) == 2
+
+def test_machine_spec_outcome_destructured_by_match():
+    result, env = run_program_machine(Parser(Lexer("let outcome = spec{bad{14/0}, good{#Success(\"closed\", 14)}}\nmatch outcome{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert result == "closed"
+
+def test_machine_match_arm_commits_scenario_action(capsys):
+    result, env = run_program_machine(Parser(Lexer("let outcome = spec{bad{14/0}, good{#Success(\"closed\",14)}}\nmatch outcome{#Success(message, _){commit! -> (page! -> message)}, _{commit! -> (page! -> \"fallback\")}}").tokenize()).parse_program(), {})
+    out = capsys.readouterr().out
+    assert out.count("closed") == 1
+    assert "fallback" not in out
