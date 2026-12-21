@@ -2,33 +2,45 @@
 ;;Only the fastest successfuly timeline commits its actions
 ;;The losign timelines describe actions too, buit those actions must never happen
 
+;;The wave scheduler explores the branches and stores the winning brnach's final value in outcome
 let outcome = spec{
     keep_open{
+        ;;Inside spec, commit! rcords the page action locally rather than performing it immediately
         commit! -> (page! -> "bridge inspection requested")
         let inspection = 14 + 13
+        ;;spin is deliberate busy work which gives the scheduler many CEK states to explore
         fn spin(x){if x == 0 then x else (spin -> (x-1))}
         spin -> 11
+        ;;This deliberate failure isolataes the branch instead of crashing the whole contest
         inspection /0
     },
     close_bridge{
+        ;;The ADT carries effect descriptions as data; contructing them performs no actions
         #Success("central bridge clsoed", [close! -> "central bridge", reroute! -> "traffic to north road", write! -> (@path -> "closure-plan.txt") -> "central bridge closed; traffic rerouted to north road"])
     },
     wait_and_watch{
+        ;;This monitoring action is only recorded locally while the branch remains specualtive
         commit! -> (page! -> "traffic monitoring requested")
         let first = 14 + 13
         fn spin(x){if x == 0 then x else(spin -> (x-1))}
+        ;;The larger spin count makes this the slowest timeline
         spin -> 143
+        ;;A finished monitoring branch would produce tagged data rather than perfoming an action itself
         #Unknown
     }
 }
 
 ;;The winning branch supplies an ADT outcome carrying its effect descriptions
 ;;Only after that oucome wins does match commit the carried effects
+;;Speculation is finished here; only the winning branch's final ADT remains
 match outcome{
+    ;;The pattern checks the Successs tag and exactly two positional fields
     #Success(message, plan){
+        ;;commit! performs these effects only aafter the outcome has already won
         commit! -> plan
         "bridge closure committed"
     },
+    ;;The wildcard handles #Unknown or any unexpected outcomes without depending on constructor fields
     _{
         commit! -> (page! -> "traffic monitoring continued")
         "monitoring continued"
