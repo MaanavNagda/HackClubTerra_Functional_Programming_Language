@@ -58,6 +58,12 @@ def require_string(value, builtin_name):
         raise Exception(f"{builtin_name} needs a string")
     return value
 
+#Integer only builtins reject floats and booleans even though Python often accepts both as numbers
+def require_integer(value, builtin_name):
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise Exception(f"{builtin_name} needs an integer")
+    return value
+
 #Most list builtins only make sense on actual lists (even though a couple, like length work on other data types as well)
 #a shared checker keeps their errors consistent instead of allowing Python type errors to leak through
 def require_list(value,builtin_name):
@@ -150,6 +156,55 @@ class Partial():
             if index >= len(items) or index < 0 -len(items):
                 raise Exception(f"get index out of range")
             return items[index]
+        #Search style string builtins collect the prefix, suffix, or substring first and text second
+        elif self.name in ["starts_with", "ends_with", "contains_str", "index_of_str"]:
+            part = require_string(newArgs[0], self.name)
+            text = require_string(newArgs[1], self.name)
+            if self.name == "starts_with":
+                return text.startswith(part)
+            if self.name == "ends_with":
+                return text.endswith(part)
+            if self.name == "contains_str":
+                return part in text
+            position = text.find(part)
+            if position == -1:
+                return None
+            return position
+        
+        #repeat and chunks collect their integer setting first and the text second
+        elif self.name == "repeat":
+            count = require_integer(newArgs[0], self.name)
+            text = require_string(newArgs[1], self.name)
+            if count <0:
+                raise Exception(f"repeat needs a non-negative count")
+            return text * count
+        elif self.name == "chunks":
+            size = require_integer(newArgs[0], self.name)
+            text = require_string(newArgs[1], self.name)
+            if size <= 0:
+                raise Exception(f"chunks needs a positive size")
+            pieces = []
+            position = 0
+            while position < len(text):
+                pieces.append(text[position : position + size])
+                position += size
+            return pieces
+        
+        #replace collects old text, then new text, and finally the string being transformed
+        elif self.name == "replace":
+            old = require_string(newArgs[0], self.name)
+            new = require_string(newArgs[1], self.name)
+            text = require_string(newArgs[2], self.name)
+            if old == "":
+                raise Exception(f"replace needs a non-empty string being replaced")
+            return text.replace(old, new, -1)
+
+        #slice collects start and end first so the string being sliced remains ddata last
+        elif self.name == "slice":
+            start= require_integer(newArgs[0], self.name)
+            end = require_integer(newArgs[1], self.name)
+            text= require_string(newArgs[2], self.name)
+            return text[start:end]
 
 #Boolean is checked before integer because Python treats booleans as integers
 #Builtins and partials count as functions becasue Tau users can call them like closures
@@ -280,6 +335,14 @@ BUILTIN_ARITY = {"<map>": 2,
                  "join": 2,
                  "get":2,
                  "write!":2,
+                 "starts_with":2,
+                 "ends_with":2,
+                 "contains_str":2,
+                 "replace":3,
+                 "chunks":2,
+                 "repeat":2,
+                 "slice":3,
+                 "index_of_str":2,
                  }
 
 
@@ -308,6 +371,22 @@ BUILTINS = {"print": Builtin("print"),
              "lower":Builtin("lower"),
              "trim":Builtin("trim"),
              "words": Builtin("words"),
+             "starts_with": Builtin("starts_with"),
+             "ends_with": Builtin("ends_with"),
+             "contains_str": Builtin("contains_str"),
+             "replace":Builtin("replace"),
+             "chars":Builtin("chars"),
+             "chunks":Builtin("chunks"),
+             "repeat": Builtin("repeat"),
+             "slice":Builtin("slice"),
+             "index_of_str":Builtin("index_of_str"),
+             "capitalise":Builtin("capitalise"),
+             "title":Builtin("title"),
+             "is_alpha":Builtin("is_alpha"),
+             "is_digit":Builtin("is_digit"),
+             "is_space":Builtin("is_space"),
+             "ord":Builtin("ord"),
+             "chr":Builtin("chr"),
              "split":Builtin("split"),
              "join":Builtin("join"),
              "head":Builtin("head"),
@@ -420,6 +499,42 @@ def call_builtin(name, arg):
         return require_string(arg, name).strip()
     if name == "words":
         return require_string(arg, name).split()
+    if name == "chars":
+        text = require_string(arg, name)
+        return list(text)
+    if name == "capitalise":
+        return require_string(arg, name).capitalize()
+    if name == "title":
+        return require_string(arg, name).title()
+    if name == "is_alpha":
+        text = require_string(arg, name)
+        if text.isalpha():
+            return True
+        else:
+            return False
+    if name == "is_digit":
+        text = require_string(arg, name)
+        if text.isdigit():
+            return True
+        else:
+            return False
+    if name == "is_space":
+        text = require_string(arg, name)
+        if text.isspace():
+            return True
+        else:
+            return False
+    if name == "ord":
+        text = require_string(arg, name)
+        if len(text) != 1:
+            raise Exception(f"ord needs exactly one character")
+        return ord(text)
+    if name == "chr":
+        code = require_integer(arg, name)
+        try:
+            return chr(code)
+        except Exception:
+            raise Exception(f"chr cannot convert that value")
     #len supports both lists and strings because both are ordered collections with a meaningful length
     if name == "len":
         if isinstance(arg, list) or isinstance(arg, str):
