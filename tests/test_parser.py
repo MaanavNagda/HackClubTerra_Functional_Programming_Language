@@ -1,4 +1,4 @@
-#93/93 tests successfuly
+#102/102 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -6,7 +6,7 @@ from src.lexer import Lexer
 from src.parser import Parser
 from src.evaluator import run_program
 from src.tokens import TokenType
-from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, Match
+from src.ast_nodes import If, Let, Bool, FnDef, Call, Var, BinOp, Number, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, Match, Tuple, TuplePattern
 import pytest
 #Helper function
 def run(source):
@@ -703,3 +703,55 @@ def test_empty_constructor_pattern():
 def test_empty_match_rejected():
     with pytest.raises(Exception, match = "match requires at least one arm"):
         Parser(Lexer("match outcome{}").tokenize()).parse_program()
+
+
+#Parser tests on additional ADT tuples
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @01.36
+def test_empty_tuple_node():
+    ast = Parser(Lexer("()").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Tuple)
+
+def test_singleton_tuple_node():
+    ast = Parser(Lexer("(14, )").tokenize()).parse_program()
+    root = ast[0]
+    assert root.fields[0].value == (14)
+
+def test_multi_tuple_node():
+    ast = Parser(Lexer("(14+ 13, \"closed\")").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Tuple)
+    assert isinstance(root.fields[0], BinOp)
+    assert root.fields[1].value == "closed"
+
+def test_tuple_trailing_comma():
+    ast = Parser(Lexer("(14,13,)").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, Tuple)
+    assert root.fields[0].value == 14
+    assert root.fields[1].value == 13
+
+def test_parentheses_without_comma_remain_grouping():
+    ast = Parser(Lexer("(14 + 13)").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root, BinOp)
+
+def test_tuple_pattern_node_shape():
+    ast = Parser(Lexer("match pair{(x, _){x}, _{13}}").tokenize()).parse_program()
+    root = ast[0]
+    assert isinstance(root.arms[0].pattern, TuplePattern)
+
+def test_empty_and_singletone_tuple_patterns():
+    ast = Parser(Lexer("match pair{(){14}, (x,){x}, _{13}}").tokenize()).parse_program()
+    root = ast[0]
+    assert len(root.arms[0].pattern.fields) == 0
+    assert len(root.arms[1].pattern.fields) == 1
+
+def test_singleton_tuple_pattern_requries_comma():
+    with pytest.raises(Exception, match = "trailing comma"):
+        Parser(Lexer("match pair{(x){x}, _{13}}").tokenize()).parse_program()
+
+def test_duplicate_tuple_pattern_binding_rejected():
+    with pytest.raises(Exception, match = "duplicate pattern binding"):
+        Parser(Lexer("match pair{(x,x){x}, _{13}}").tokenize()).parse_program()

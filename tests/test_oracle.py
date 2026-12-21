@@ -1,4 +1,4 @@
-#92/92 tests passed successfully
+#95/95 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -599,3 +599,21 @@ def test_oracle_no_matching_pattern():
     with pytest.raises(Exception, match = "no matching pattern"):
         run(source)
 
+
+#oracle tests on additional ADT tuples
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @01.35
+def test_tuple_constructor_oracle():
+    source = "(14 + 13, \"closed\")"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == (27, "closed")
+
+def test_tuple_destructuring_oracle():
+    source = "let pair = (14,13)\n match pair{(x, y){x+y}, _{11}}"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 27
+
+def test_tuple_exact_arity_oracle():
+    source = "match (14, 13){(x,y,z){x}, _{11}}"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 11

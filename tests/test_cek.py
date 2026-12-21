@@ -1,4 +1,4 @@
-#60/60 tests passed successfully
+#62/62 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -7,7 +7,7 @@ from src.parser import Parser
 from src.evaluator import run_program
 from src.machine import run_program_machine, step, Body, sine_velocity, velocity_to_steps, spawn_spec_timelines, advance_timeline, move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, fail_focused_branch, ADTKont, MatchKont
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
-from src.machine import record_spec_event
+from src.machine import record_spec_event, TupleKont
 from src.ast_nodes import BinOp, Number, Lambda
 import pytest
 from pathlib import Path
@@ -516,3 +516,18 @@ def test_machine_match_arm_commits_scenario_action(capsys):
     out = capsys.readouterr().out
     assert out.count("closed") == 1
     assert "fallback" not in out
+
+
+#CEK machine tests on additional ADT tuples
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @01.35
+def test_step_tuple_pushes_tuple_frame():
+    (control, env, kont)  = step(Parser(Lexer("(14,13)").tokenize()).parse_program()[0], {}, [])
+    assert control.value == 14
+    assert isinstance(kont[0], TupleKont)
+    assert len(kont[0].restExprs) == 1
+
+def test_machine_spec_tuple_outcome_destructured():
+    result, env = run_program_machine(Parser(Lexer("let outcome = spec{bad{14/0}, good{(14,13)}}\nmatch outcome{(x,y){x+y},_{11}}").tokenize()).parse_program(), {})
+    assert result == 27
+
