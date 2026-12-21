@@ -1,28 +1,42 @@
-;;End-to-end speculative what-if scenario: compare bridge closure responses
-;;Only the fastest successful timeline comits its actions
-;;The losing timelines describe actions too, but those actions must never happen
-spec{
+;;End to end specualtive what if scenario: compare bridge closures
+;;Only the fastest successfuly timeline commits its actions
+;;The losign timelines describe actions too, buit those actions must never happen
+
+let outcome = spec{
     keep_open{
         commit! -> (page! -> "bridge inspection requested")
         let inspection = 14 + 13
-        fn spin(x){if x == 0 then x else (spin -> (x -1))}
+        fn spin(x){if x == 0 then x else (spin -> (x-1))}
         spin -> 11
         inspection /0
     },
     close_bridge{
-        commit! -> [close! -> "central bridge", reroute! -> "traffic to north road", write! -> (@path -> "closure-plan.txt") -> "central bridge closed; traffic rerouted to north road"]
-        "bridge closure committed"
+        #Success("central bridge clsoed", [close! -> "central bridge", reroute! -> "traffic to north road", write! -> (@path -> "closure-plan.txt") -> "central bridge closed; traffic rerouted to north road"])
     },
     wait_and_watch{
         commit! -> (page! -> "traffic monitoring requested")
         let first = 14 + 13
         fn spin(x){if x == 0 then x else(spin -> (x-1))}
         spin -> 143
+        #Unknown
+    }
+}
+
+;;The winning branch supplies an ADT outcome carrying its effect descriptions
+;;Only after that oucome wins does match commit the carried effects
+match outcome{
+    #Success(message, plan){
+        commit! -> plan
+        "bridge closure committed"
+    },
+    _{
+        commit! -> (page! -> "traffic monitoring continued")
+        "monitoring continued"
     }
 }
 
 ;;expected output:
 ;;action close!("central bridge")
 ;;action reroute!("traffic to north road")
-;;action write!(@path("closure-plan.txt"), "central bridge closed; traffic rerouted to north road")
+;;action write!(@path("closure-plan.txt"), "central bridge clsoed; traffic rerouted to north road")
 ;;bridge closure committed
