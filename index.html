@@ -107,12 +107,12 @@
                         //Numbers
                         if (stream.match(/^\d+(\.\d+)?/)) return "number";
                         //keywords - elseif is tried before else so it isnt split off
-                        if (stream.match(/^(elseif|let|if|then|else|fn|true|false|spec|checkpoint|rewind)\b/)) return "keyword";
+                        if (stream.match(/^(elseif|if|let|then|else|fn|true|false|spec|checkpoint|rewind|match)\b/))  return "keyword";
                         //two character operators, MUST be matched before signle character ones, so they aren't split up
                         if (stream.match(/^(->|\|>|==|!=|<=|>=|\+\+)/)) return "operator";
                         //single character operators, and punctuation
-                        if (stream.match(/^[+\-*\/%=(){}|<>!]/)) return "operator";
-                        if (stream.match(/^[+\-*\/%=(){}|<>!\[\],]/)) return "operator"
+                        if (stream.match(/^[+\-*\/%=(){}|<>!#@]/)) return "operator";
+                        if (stream.match(/^[+\-*\/%=(){}|<>!\[\],#@]/)) return "operator"
                         //identifiers stay unstyled
                         if (stream.match(/^[a-zA-Z_]\w*/)) return null;
                         stream.next();

@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from src.lexer import Lexer
 from src.parser import Parser
 from src.machine import run_stepped, format_state, run_program_machine
-from src.evaluator import perform_effect
+from src.evaluator import perform_effect, tau_str
 
 #formatted traces cannot carry Python Effect objects through JSON, so the backend keeps the deffered objects until the user reaches the final step
 pending_step_effects = []
@@ -50,7 +50,7 @@ def spec_events(src, amplitude = None, frequency = None, phase= None):
             result, env = run_program_machine(Parser(Lexer(src).tokenize()).parse_program(), {}, wave)
         payload = {
             "ok": True,
-            "result": str(result),
+            "result": tau_str(result),
             "events": env.get("<spec_events>", []),
             "output":captured_output.getvalue()
         }
@@ -121,7 +121,7 @@ def commit_step_effects():
 def run(src):
     try:
         ast = Parser(Lexer(src).tokenize()).parse_program()
-        return str(run_program_machine(ast, {})[0]) #run_program_machine returns (result, env) but the playground only needs the result
+        return tau_str(run_program_machine(ast, {})[0]) #run_program_machine returns (result, env) but the playground only needs the result
     #run errors are plain text because this path only displays one final string
     except Exception as e:
         return str(e)
