@@ -1,4 +1,4 @@
-#7/7 tests passed successfully
+#11/11 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -8,7 +8,7 @@ from src.machine import run_program_machine, step, Body, sine_velocity, velocity
 from src.machine import move_focus_forward, move_focus_backward, move_temporal_focus, next_live_branch, record_spec_event
 from src.machine import BinOpR, BinOpDo, IfKont, CallArg, ApplyKont, LetKont, Discard, CheckpointKont, RewindKont
 from src.ast_nodes import BinOp, Number, Lambda
-from playground import spec_events, steps, read_effect_file, commit_step_effects
+from playground import spec_events, steps, read_effect_file, commit_step_effects, run
 import json
 import pytest
 from pathlib import Path
@@ -85,3 +85,25 @@ def test_briddge_closure_scenario_playgroudn_payload(tmp_path, monkeypatch):
     ]
     assert (tmp_path / "closure-plan.txt").read_text(encoding = "utf-8") == "central bridge closed; traffic rerouted to north road"
     assert any(event["kind"] == "winner" and event["label"] == "close_bridge" for event in payload["events"])
+
+
+#Playground tests on ADT and tuple result formatting
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @02.12
+def test_run_formats_adt_result():
+    result =  run("#Success(\"closed\", 14)")
+    assert result == "#Success(\"closed\", 14)"
+
+def test_run_formats_tuple_results():
+    result = run("(14,\"closed\")")
+    assert result == "(14, \"closed\")"
+
+def test_spec_events_formats_adt_winner():
+    payload = json.loads(spec_events("spec{bad{14/0}, good{#Success(\"closed\", 14)}}"))
+    assert payload["ok"] == True
+    assert payload["result"] == "#Success(\"closed\", 14)"
+
+def test_spec_events_formats_tuple_winner():
+    payload = json.loads(spec_events("spec{bad{14/0}, goodf{(13, \"closed\")}}"))
+    assert payload["ok"] == True
+    assert payload["result"] == "(13, \"closed\")"
