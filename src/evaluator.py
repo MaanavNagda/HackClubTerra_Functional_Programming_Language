@@ -1,4 +1,4 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar,PatternWildcard, Match
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar,PatternWildcard, Match, Tuple, TuplePattern
 #Walks the AST that the parser produced, and then computes the values
 
 #Python's maths module gives us reliable numeric primitives, so Tau does not need to reimplement these by hand
@@ -164,6 +164,8 @@ def tau_type(value):
         return "path"
     if isinstance(value, TauADT):
         return "adt"
+    if isinstance(value, tuple):
+        return "tuple"
     if isinstance(value, str):
         return "string"
     if isinstance(value, list):
@@ -193,6 +195,18 @@ def tau_str(value, nested = False):
         for field in value.fields:
             parts.append(tau_str(field, nested=True))
         return "#" + value.tag + "(" + ", ".join(parts) + ")"
+
+    #Tuple formatting presreves the exact source-level shape
+    #The singleton needs its trailing comma so it cannotbe confused with ordinary grouping
+    if isinstance(value, tuple):
+        if len(value) == 0:
+            return "()"
+        parts = []
+        for item in value:
+            parts.append(tau_str(item,nested = True))
+        if len(parts) == 1:
+            return "(" + parts[0] + ",)"
+        return "(" + ", ".join(parts) +")"
     if isinstance(value, str):
         if nested:
             return '"' + value + '"'
@@ -548,6 +562,23 @@ def match_pattern(pattern, value):
             #PatternWildcard intentionally binds nothing
 
         return bindings
+
+    #Tuple patterns match only tuple runtime valuies
+    #The tuple size is part of the pattern, so incorrect arity fails rather than partially binding
+    if isinstance(pattern, TuplePattern):
+        if not isinstance(value, tuple):
+            return None
+        if len(pattern.fields) != len(value):
+            return None
+        bindings = {}
+        for index in range(0, len(pattern.fields)):
+            field_pattern = pattern.fields[index]
+            field_value = value[index]
+            if isinstance(field_pattern, PatternVar):
+                bindings[field_pattern.name] = field_value
+
+            #PatternWilcard intentionally bindings nothing
+        return bindings
     if isinstance(pattern, PatternVar):
         return {pattern.name:value}
     if isinstance(pattern, PatternWildcard):
@@ -580,6 +611,15 @@ def evaluate(node, env):
     #each element is evaluated, and the results collected into a list value
     if isinstance(node, List):
         return [evaluate(element, env) for element in node.elements]
+
+    #Tuple expressions evaluate their fields strictly left to right
+    #the result is a python tuple rather than a list becasue Tau tuples are immuatable
+    #Structural equality then comes directly from Python tuple equality
+    if isinstance(node, Tuple):
+        evaluated_fields = []
+        for field in node.fields:
+            evaluated_fields.append(evaluate(field, env))
+        return tuple(evaluated_fields)
     if isinstance(node, ADTConstructor):
         evaluated_fields = []
 

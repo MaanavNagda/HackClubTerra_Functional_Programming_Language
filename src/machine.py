@@ -1,4 +1,4 @@
-from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec, ADTConstructor, Match, ConstructorPattern, PatternVar, PatternWildcard
+from .ast_nodes import Number, Var, BinOp, Let, If, Bool, FnDef, Call, Lambda, Str, List, Rewind, Checkpoint, Spec, ADTConstructor, Match, ConstructorPattern, PatternVar, PatternWildcard,  Tuple, TuplePattern
 from .evaluator import closure, Builtin, call_builtin, apply_op, BUILTINS, Effect, Partial, TauPath, TauADT, match_pattern  #The CEK machine reuses the naive evaluator's builtin impelementatin so that both engines agree
 from dataclasses import dataclass
 import math as maths
@@ -46,7 +46,7 @@ def velocity_to_steps(velocity, carry):
 #a control is finished when it holds a real value. 
 #This can be a number, a boolean, None, Builtin, or a closure. Bool is checked before int, as in python every bool is also an int
 def is_value(x):
-    return isinstance(x, bool) or isinstance(x, int) or isinstance(x, float) or isinstance(x, str) or isinstance(x, list) or x is None or isinstance(x, closure) or isinstance(x, Builtin) or isinstance(x, Effect) or isinstance(x, Partial) or isinstance(x, TauADT)
+    return isinstance(x, bool) or isinstance(x, int) or isinstance(x, float) or isinstance(x, str) or isinstance(x, list) or x is None or isinstance(x, closure) or isinstance(x, Builtin) or isinstance(x, Effect) or isinstance(x, Partial) or isinstance(x, TauADT) or isinstance(x, tuple)
 
 #waiting for the right operand, then the operator can be applied
 @dataclass(frozen=True)
@@ -113,6 +113,13 @@ class ADTKont:
     accValues:object
     savedEnv:object
 
+#Collecting tuple fields left to right
+@dataclass(frozen = True)
+class TupleKont:
+    restExprs:list
+    accValues:object
+    savedEnv:object
+
 #The match target has finishedor is still evaluating
 #arms are retrained in source order; savedEnv is the environment outside the match
 @dataclass(frozen=True)
@@ -143,6 +150,10 @@ def step(control, env, kont):
         if not control.elements:
             return([], env, kont)
         return (control.elements[0], env, [ListKont(control.elements[1:], [], env)] + kont)
+    if isinstance(control, Tuple):
+        if control.fields == []:
+            return (), env, kont
+        return control.fields[0], env,  [TupleKont(control.fields[1:], [], env)] + kont
     if isinstance(control, ADTConstructor):
         if control.fields == []:
             return TauADT(control.tag, ()), env, kont
@@ -282,6 +293,11 @@ def step(control, env, kont):
             if frame.restExprs:
                 return (frame.restExprs[0], frame.savedEnv, [ListKont(frame.restExprs[1:], acc, frame.savedEnv)] + kont)
             return (acc, env, kont)
+        if isinstance(frame, TupleKont):
+            acc = frame.accValues + [v]
+            if frame.restExprs != []:
+                return frame.restExprs[0], frame.savedEnv, [TupleKont(frame.restExprs[1:], acc, frame.savedEnv)] + kont
+            return tuple(acc), env, kont
         if isinstance(frame, ADTKont):
             acc= frame.accValues + [v]
             if frame.restExprs != []:
@@ -595,6 +611,13 @@ def fmt_val(v):
             return "#" + v.tag
         field_text = ", ".join(fmt_val(field) for field in v.fields)
         return "#" + v.tag + "(" + field_text + ")"
+    if isinstance(v, tuple):
+        if len(v) == 0:
+            return "()"
+        field_text = ", ".join(fmt_val(field) for field in v)
+        if len(v) == 1:
+            return "(" + field_text + ",)"
+        return "(" + field_text + ")"
     if isinstance(v, str):
         return '"' + v + '"'
     if isinstance(v, list):
@@ -623,6 +646,13 @@ def fmt_pattern(p):
             return "#" + p.tag
         field_text = ", ".join(fmt_pattern(field) for field in p.fields)
         return "#" + p.tag + "(" + field_text + ")"
+    if isinstance(p, TuplePattern):
+        if p.fields == []:
+            return "()"
+        field_text = ", ".join(fmt_pattern(field) for field in p.fields)
+        if len(p.fields) == 1:
+            return "(" + field_text + ",)"
+        return "(" + field_text + ")"
     if isinstance(p, PatternVar):
         return p.name
     if isinstance(p, PatternWildcard):
@@ -645,6 +675,13 @@ def fmt_node(n):
         return '"' + n.value + '"'
     if isinstance(n, List):
         return "[" + ", ".join(fmt_node(element) for element in n.elements) + "]"
+    if isinstance(n, Tuple):
+        if n.fields == []:
+            return "()"
+        field_text = ", ".join(fmt_node(field) for field in n.fields)
+        if len(n.fields) == 1:
+            return "(" + field_text + ",)"
+        return "(" + field_text + ")"
     if isinstance(n,  ADTConstructor):
         if n.fields == []:
             return "#" + n.tag
@@ -715,6 +752,8 @@ def fmt_frame(f):
         return "Discard(" + str(len(f.restStmts)) + " left)"
     if isinstance(f, ListKont):
         return "ListKont(" + str(len(f.restExprs)) + " left)"
+    if isinstance(f, TupleKont):
+        return "TupleKont(" + str(len(f.restExprs)) + " left)"
     if isinstance(f, ADTKont):
         return "ADTKont(" + f.tag + ", " + str(len(f.restExprs)) + " left)"
     if isinstance(f, MatchKont):

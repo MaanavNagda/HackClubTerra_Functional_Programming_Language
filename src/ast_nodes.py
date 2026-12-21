@@ -100,6 +100,25 @@ class ADTConstructor:
     line:int
     col:int
 
+#A tuple expression such as (), (14, ) or (14,13)
+#The fields are ordinary expression AST nodes and evaluate left to right
+#Unlike parentheses used only for grouping, this node preserves the commas
+#So the evaluator knows that a tuple value was requested
+@dataclass(frozen = True)
+class Tuple:
+    fields:list
+    line:int
+    col:int
+
+#A tuple PATTERN such as (), (x,), or (x, _, y)
+#Fields currently contain only PatternVar, or PatternWildcard nodes
+#The field count is part of the pattern, so tuples of different sizes fo not match
+@dataclass(frozen=True)
+class TuplePattern:
+    fields:list
+    line:int
+    col:int
+
 
 #A variable inside a pattern; it binds part of the matched value locally
 @dataclass(frozen=True)

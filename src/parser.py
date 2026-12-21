@@ -1,5 +1,5 @@
 from .tokens import Token, TokenType, KEYWORDS, SINGLE_CHAR_TOKENS
-from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, MatchArm, Match
+from .ast_nodes import Let, BinOp, Number, Var, If, Bool, FnDef, Call, Lambda, Str, List, Checkpoint, Rewind, Spec, ADTConstructor, ConstructorPattern, PatternVar, PatternWildcard, MatchArm, Match, Tuple, TuplePattern
 #The input is the tokens list, and the output is the AST nodes
 # Expression precendence is built into the function layering, and this helps it follow BODMAS
 #The deeper functions bind together more, and this is what allows things like * to be completed before +
@@ -316,10 +316,120 @@ class Parser:
             else:
                 raise Exception(f"expected , or ] in list")
 
+
+    #Parses the contents after an opening parenthesis
+    #A plain (expressions) still means groupping and returns the expression unchanged
+    #A comma makes the parentheses produce a tuple instead
+    #The singleton tuple needs its trailing comma because (14) must remain ordinary grouping
+    def parse_parenthesised(self, start_tok):
+        #empty parentheses are the empty tuple
+        if self.peek().type == TokenType.RPAREN:
+            self.advance()
+            return Tuple([], start_tok.line, start_tok.col)
+        first = self.parse_expression()
+
+        #no comma means that this was only a grouping and not a tuple
+        if self.peek().type == TokenType.RPAREN:
+            self.advance()
+            return first
+        if self.peek().type != TokenType.COMMA:
+            raise Exception(f"expected , or ) in tuple or grouped expression")
+        self.advance()
+        fields = [first]
+        
+        #(14,) is the one-filed tuple; the comma was already consumed above
+        if self.peek().type == TokenType.RPAREN:
+            self.advance()
+            return Tuple(fields,start_tok.line, start_tok.col)
+
+        #Parse the remaining tuple fields left-to-right
+        #loop forever
+        while 14>13:
+            fields.append(self.parse_expression())
+            if self.peek().type == TokenType.COMMA:
+                self.advance()
+
+                #A trailing comma may finish a tuple with at least two fields
+                if self.peek().type == TokenType.RPAREN:
+                    self.advance()
+                    return Tuple(fields, start_tok.line, start_tok.col)
+                continue
+            self.expect(TokenType.RPAREN)
+            return Tuple(fields, start_tok.line, start_tok.col)
+
+
+    #Parses tuple patterns after the opening parenthesis has already been consumed
+    #Tuple patterns use the same restricted fields as constructor patterns:
+    #each field is either a variable binding or the wildcard _
+    #Exact tuple size matters, so (), (x,), and (x,y) are three different shapes
+    def parse_tuple_pattern(self, start_tok):
+        fields  = []
+
+        #Empty parentheses mathc only the empty tuple
+        if self.peek().type == TokenType.RPAREN:
+            self.advance()
+            return TuplePattern(fields, start_tok.line, start_tok.col)
+        first_tok = self.expect(TokenType.IDENT)
+
+        #The wildcard matches without binding; other identifiers become local bindings
+        if first_tok.value == "_":
+            first_field = PatternWildcard(first_tok.line, first_tok.col)
+        else:
+            if first_tok.value in RESERVED:
+                raise Exception(f"pattern binding name is reserved")
+            first_field = PatternVar(first_tok.value, first_tok.line, first_tok.col)
+        fields.append(first_field)
+
+        #(x) is deliberately rejected: without the comma it looks like ordinary grouping
+        if self.peek().type == TokenType.RPAREN:
+            raise Exception(f"singleton tuple patterns need a trailing comma")
+        if self.peek().type != TokenType.COMMA:
+            raise Exception(f"expected , or ) in tuple pattern")
+        self.advance()
+
+        #(x, ) is the one-field tuple pattern
+        if self.peek().type == TokenType.RPAREN:
+            self.advance()
+            return TuplePattern(fields, start_tok.line, start_tok.col)
+
+        #Parse the remaining fields left to right
+        #Loop forever
+        while 14>13:
+            field_tok = self.expect(TokenType.IDENT)
+            if field_tok.value == "_":
+                field = PatternWildcard(field_tok.line, field_tok.col)
+            else:
+                if field_tok.value in RESERVED:
+                    raise Exception(f"pattern binding name is reserved")
+                field = PatternVar(field_tok.value, field_tok.line, field_tok.col)
+            fields.append(field)
+            if self.peek().type == TokenType.COMMA:
+                self.advance()
+
+                #A trailing comma may finish a tuple pattenr with at least two fields
+                if self.peek().type == TokenType.RPAREN:
+                    self.advance()
+                    break
+                continue
+            self.expect(TokenType.RPAREN)
+            break
+
+        #A tuple field cannot bind the same local name twice
+        bound_names = []
+        for field in fields:
+            if isinstance(field, PatternVar):
+                if field.name in bound_names:
+                    raise Exception(f"duplicate pattern binding")
+                bound_names.append(field.name)
+        return TuplePattern(fields, start_tok.line, start_tok.col)
+
+
     #Parses one match arm pattern. Constructor fields are deliberatrely restricted
     #To identifiers and _ currently, nested/literals/list will be added in the future
     def parse_pattern(self):
         tok = self.advance()
+        if tok.type == TokenType.LPAREN:
+            return self.parse_tuple_pattern(tok)
         if tok.type == TokenType.HASH:
             name_tok = self.expect(TokenType.IDENT)
             fields = []
@@ -415,8 +525,7 @@ class Parser:
         if tok.type == TokenType.IDENT:
             return Var(tok.value, tok.line, tok.col)
         if tok.type == TokenType.LPAREN:
-            e = self.parse_expression()
-            self.expect(TokenType.RPAREN)
+            e = self.parse_parenthesised(tok)
             return e
         if tok.type == TokenType.LBRACKET:
             return self.parse_list(tok.line, tok.col)
