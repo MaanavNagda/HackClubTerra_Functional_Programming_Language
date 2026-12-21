@@ -72,7 +72,13 @@ def test_steps_defer_spec_winner_file_write(tmp_path, monkeypatch):
 
 
 #Playground tests on bridge closure examples
-#Following tests run on 13.12.26 @23.55
+#Following tests run on 13.12.26
+#All passed succesfully on 13.12.26 @23.55
+#Following test rerun on 21.12.26 (ran as the example was updated)
+#All tests failed on 21.12.26 @02.51
+#Regression test for hidden spec metadata being lost across let bindings. LetKont used to restore only the pre-let environment, discarding <spec_events>a fter the contest. Before, this wasn't tested, and so went unnoticed. However, the updated bridge example DID test this, and this is what led to the error being found. The fix copies hidden machien metadata forward BEFORE biding the user variable
+#Following tests rerun(3) on 21.12.26 
+#All passed successfully on 21.12.26 @03.01
 def test_briddge_closure_scenario_playgroudn_payload(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     payload = json.loads(spec_events((Path(__file__).resolve().parents[1] / "examples" / "bridge_closure_what_if.tau").read_text(encoding="utf-8")))

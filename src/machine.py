@@ -251,10 +251,18 @@ def step(control, env, kont):
                 if "<contest>" not in env:
                     raise Exception(f".report used wihtout a spec contest")
                 v = env["<contest>"] #plain lets receive the winner value, while report lets receive the hidden contest report
-            if isinstance(v, closure):
-                v.env = {**frame.savedEnv}
-                v.env[name] = v
             env2 = {**frame.savedEnv}
+            #A spec contest can finish while evaluatirn ght eright side of let
+            #its hidden machine metadata must survive the user visible binding
+            if "<effects>" in env:
+                env2["<effects>"] = env["<effects>"]
+            if "<contest>" in env:
+                env2["<contest>"] = env["<contest>"]
+            if "<spec_events>" in env:
+                env2["<spec_events>"] = env["<spec_events>"]
+            if isinstance(v, closure):
+                v.env = {**env2}
+                v.env[name] = v
             env2[name] = v
             return (Body(frame.restStmts), env2, kont) 
         #most dicarded expressions are pure, so restoring the saved environment is correct.
