@@ -1,4 +1,4 @@
-#62/62 tests passed successfully
+#63/63 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -530,4 +530,13 @@ def test_step_tuple_pushes_tuple_frame():
 def test_machine_spec_tuple_outcome_destructured():
     result, env = run_program_machine(Parser(Lexer("let outcome = spec{bad{14/0}, good{(14,13)}}\nmatch outcome{(x,y){x+y},_{11}}").tokenize()).parse_program(), {})
     assert result == 27
+
+
+#CEK machine only tests on Let dropping spec metadata error (confirming the fix works properly)
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @03.21
+def test_let_spec_preserves_winner_events():
+    result, env = run_program_machine(Parser(Lexer("let outcome= spec{bad{14/0}, good{13}}\noutcome").tokenize()).parse_program(), {})
+    assert result == 13
+    assert any (event["kind"] == "winner" and event["label"] == "good" for event in env["<spec_events>"])
 

@@ -1,4 +1,4 @@
-#35/35 tests passed successfully
+#36/36 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -453,7 +453,26 @@ def test_tuple_match_trace_formats():
 
 def test_tuple_trace_steps_and_determinism():
     trace = run_stepped(Parser(Lexer("(14,13)").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert "result:" in format_state(trace[-1])
     for i in range(0, len(trace) -1):
         assert step(trace[i][0], trace[i][1], trace[i][2]) == trace[i+1]
     second_trace = run_stepped(Parser(Lexer("(14,13)").tokenize()).parse_program(), {})
     assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]
+
+
+
+#Time travel tests on Let dropping spec metadata error (confirmiing the fix works properly)
+#Following tests run on 21.12.26
+#All passed successfully on 21.12.26 @03.20
+def test_let_spec_trace_preserves_winner_events():
+    trace = run_stepped(Parser(Lexer("let outcome = spec{bad{14/0}, good{13}}\noutcome").tokenize()).parse_program(), {})
+    for state in trace:
+        out= format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert "result:" in format_state(trace[-1])
+    assert trace[-1][0] == "halt"
+    assert trace[-1][1] == 13
+    assert any(event["kind"] == "winner" and event["label"] == "good" for event in trace[-1][2]["<spec_events>"])
