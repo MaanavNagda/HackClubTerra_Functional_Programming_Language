@@ -32,7 +32,7 @@ Currently, the amplitude, frequency, and phase instructions are comments, becasu
 - Strings use backslash escapes and mixed-type concatenation. 
 - Lists support heterogeneous values and the ++ append operator
 - The dot operator supports postfix style operations such as x.name. The list operations .map and .filter are intentionally available only in this form as they operate exclusively on other functions
-- Tau has an effect-description vocabulary: dispatch!, reroute!, page!, and write! produce effect values rather than immediately perofrming real-world actions. commit! performs the commited effects, allowing speculative branches to describe actions without every branch executing them
+- Tau has an effect-description vocabulary: dispatch!, reroute!, page!, close!, and write! produce effect values rather than immediately performing real-world actions. commit! performs the committed effects, alowing speculative branches to describe actions without every branch executing them
 - spec{label{body}, ...} creates labelled speculative branches that execute as idnependent CEK machine states. Nested speculation is currently rejected, but support will be added later. Branch failures are isolated, and total failures raise an error
 - Speculative execution uses a sine-wave temporal backtracking scheduler. Positve wave phases advance the focused branch, negative phases rewind back to the speculation origin, and the next positive phase switches to another live branch
 - The scheduler uses logical ticks and fractional carry rather than wall-clock time, keeping eceution deterministic, testable, replayabvle, and compatible with time travel
@@ -41,7 +41,12 @@ Currently, the amplitude, frequency, and phase instructions are comments, becasu
 - Amplitude, frequency, and phase controls change the speculative exploration rhythm. They are currently playground controls rather than Tau syntax, although source level wave parameters are planned
 - Tau can run in the web playground, an interactive REPL, or through file execution. Command line flags select options such as the evaluator engine and stepped execution
 - The builtin vocabulary now includes simple maths, strings, list, conversion, type checking, and predicate utilities, including abs, sqrt, floor, ceil, min, max, mod, upper, lower, trim, split, join, len, head, tail, reverse, sum, get, set, str, int, float, bool, type, is_number, is_int, is_float, is_string, is_list, and is_function
-
+- File writing effects use explicit constructor paths. @path creates sandboxed relative paths, @path.absolute explicity permits absolute paths, and relative-path traversal is rejeceted
+- Tau supports positional algebraice data types using constructors such as #Success and #Success(value, attempts). ADT values are immutable and compared structurally
+- match expressions destructure values with constructor, variable, wildcard, and tuple patterns
+- Constructor patterns require the exact tag and field count, and the first matching arm runs
+- Tuples use (), (value, ) and (value1, value2) syntax. They are immutabel runtime values with structural equality and exact-arity tuple patterns
+- The advanced string builtins starts_with, ends_with, contains_str, replace, chars, chunks, repeat, slice, index_of_str, capitalise, title, is_alpha, is_digit, is_space, ord, and chr are implemented but untested
 
 ## Timeline so far
 
@@ -120,3 +125,16 @@ Week 8:
 - First end to end what if scenario examples/bridge_closure_what_if.tau compares bridge response timelines; the fast clsoe_bridge timeline wins, writes closure-plan.txt, and demonstrates that losign inspection/monityoring actions never execute
 - Browser verification - the scenario winner, action log, wave/lane visualisation, pyodide file inspection/download, and Step's deferred one time write were manually verified in the playground
 - First advanced string builtin - words, splits text into whitespace separated words, ignoring repeated whitesapce and returning an empty list for empty input
+
+
+Week 9:
+- Positional ADT constructors - #Tag creates a zero-field value, while #Tag(x,y) creates an immutable positional tagged value with structural equality
+- Pattern matching - match epxressions support constructor, variable, wildcard, and tuple patterns; constructor matching requires the exact tag and arity, arm bindings are local, and the first matching arm wins
+- CEK machine support - constructors and match expressions run in both the naive evaluator and CEK machine, with oracle and time-travel regression coverage
+- Tuples - empty(), singleton (value, ) and nmutli-field (value1, value2) tuples are immutable structural values; tuple patterns destructure them with exact arity
+- Playground support- ADTs and tuples display using Tau syntax in run, scheduler payloads, and Step traces, while match, #, and @ recievve syntax highlighting
+- Bridge scenario conversion - exampels/bridge_closure_what_if.tau now returns a #Success outcome carrying the winning effect plan, destructures it with a match, and preserves the original committed output
+- Hidden metadata fix - updating above example highlighted an error (which a test in the test suite picked up). Fixed error, so speculative events are now preserved when a spec contest finishes on the right hand side of a let binding 
+- Advanced string transformation builitns - replace (substitutes every occurence), chars(converts text to characters), chunks (splits fizxed sized pieces), repeat (repeats text), and slice (extracts a start/end section) have been implemented but are untested
+- Advanced string search builtins - starts_with (checks to see if text starts with a prefix), ends_with (checks to see if text ends with a suffix), contains_str (checks to see if text contains a substring), aand index_of_str (returns the first zero-based substring position or none when absent) have been implemented, but are untested
+- Advanced string classification and character builtins- capitalise (uppercases the first letter, lowercases the rest), title (capitalises the starting letter of each word), is_alpha (checks if a text is only letters), is_digit (checks if a text is only digits), is_space (checks if a text is only whitespace), ord (returns a character code), and chr (converts a code back to a character) have been implemented but are untested.
