@@ -1,4 +1,4 @@
-#95/95 tests passed successfully
+#99/99 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -617,3 +617,27 @@ def test_tuple_exact_arity_oracle():
     source = "match (14, 13){(x,y,z){x}, _{11}}"
     assert run_machine(source)[0] == run(source)[0]
     assert run_machine(source)[0] == 11
+
+
+#Oracle tests on advanced string builtins
+#Following tests run on 23.12.26
+#All passed successfully on 23.12.26 @21.56
+def test_advanced_string_curried_oracle_repeat():
+    source= "replace -> \"north\" -> \"south\" -> \"traffic to north road\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "traffic to south road"
+
+def test_advanced_string_curried_oracle_chunks():
+    source = "chunks -> 3 -> \"abcdefghij\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == ["abc", "def", "ghi", "j"]
+
+def test_advanced_string_unary_oracle_capitalise():
+    source = "capitalise -> \"hElLo\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == "Hello"
+
+def test_advance_string_unary_oracle_index_of_str():
+    source = "index_of_str -> \"bridge\" -> \"central bridge\""
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 8

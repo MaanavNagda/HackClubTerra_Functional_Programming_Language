@@ -1,4 +1,4 @@
-#63/63 tests passed successfully
+#65/65 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -540,3 +540,15 @@ def test_let_spec_preserves_winner_events():
     assert result == 13
     assert any (event["kind"] == "winner" and event["label"] == "good" for event in env["<spec_events>"])
 
+
+
+#CEK machine only tests on advanced string builtins
+#Following tests run on 23.12.26
+#All passed successfully on 23.12.26 @21.56
+def test_machine_advanced_string_builtins_repeat():
+    result, env = run_program_machine(Parser(Lexer("replace -> \"north\" -> \"south\" -> \"traffic to north road\"").tokenize()).parse_program(), {})
+    assert result == "traffic to south road"
+
+def test_machine_advanced_string_builtins_capitalise():
+    result, env = run_program_machine(Parser(Lexer("capitalise -> \"hElLo\"").tokenize()).parse_program(), {})
+    assert result == "Hello"

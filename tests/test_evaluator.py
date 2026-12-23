@@ -1,4 +1,4 @@
-#282/282 tests successfuly
+#311/311 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1326,3 +1326,124 @@ def test_Match_empty_tuple():
 def test_tuple_pattern_rejects_non_tuple():
     result, env = run_program(Parser(Lexer("match 14{(x,y){x},_{13}}").tokenize()).parse_program(), {})
     assert result == 13
+
+
+#Evaluator tests on advanced string builtins
+#Following tests run on 23.12.26
+#All passed successfully on 23.12.26 @21.56
+def test_advanced_string_unary_transformations_chars():
+    result, env = run_program(Parser(Lexer("chars -> \"abc\"").tokenize()).parse_program(), {})
+    assert result == ["a", "b", "c"]
+
+def test_advanced_string_unary_transformations_capitalise():
+    result, env = run_program(Parser(Lexer("capitalise -> \"hElLo\"").tokenize()).parse_program(), {})  
+    assert result == "Hello"
+
+def test_advanced_string_unary_transformations_title():
+    result, env = run_program(Parser(Lexer("title -> \"cEnTrAl bRiDgE\"").tokenize()).parse_program(), {})
+    assert result == "Central Bridge"
+
+def test_advanced_string_unary_transformations_ord():
+    result, env = run_program(Parser(Lexer("ord -> \"A\"").tokenize()).parse_program(), {})
+    assert result==65
+
+def test_advanced_string_unary_transformations_chr():
+    result, env = run_program(Parser(Lexer("chr -> 65").tokenize()).parse_program(), {})
+    assert result == "A"
+
+
+def test_advanced_string_predicates_is_alpha_true():
+    result,env = run_program(Parser(Lexer("is_alpha -> \"abc\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_predicates_is_alpha_false():
+    result, env = run_program(Parser(Lexer("is_alpha -> \"aabc14\"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_string_predicates_is_digit_true():
+    result, env = run_program(Parser(Lexer("is_digit -> \"141311\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_predicates_is_digit_false():
+    result, env = run_program(Parser(Lexer("is_digit -> \"abc141311\"").tokenize()).parse_program(),{})
+    assert result == False
+
+def test_advanced_string_predictates_is_space_true():
+    result, env = run_program(Parser(Lexer("is_space -> \"   \"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_predicates_is_space_false():
+    result, env = run_program(Parser(Lexer("is_space -> \"1     \"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_string_searching_starts_with_true():
+    result, env = run_program(Parser(Lexer("starts_with -> \"bridge\" -> \"bridge closed \"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_serarching_starts_with_false():
+    result, env = run_program(Parser(Lexer("starts_with -> \"bridge\" -> \"brudge closed\"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_string_searching_ends_with_true():
+    result, env = run_program(Parser(Lexer("ends_with -> \"closed\" -> \"bridge closed\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_searching_ends_with_false():
+    result, env = run_program(Parser(Lexer("ends_with -> \"closed\" -> \"bridge colesd\"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_string_searching_contains_string_true():
+    result, env = run_program(Parser(Lexer("contains_str -> \"closed\" -> \"the bridge is closed, yes\"").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_string_searching_contains_string_false():
+    result, env = run_program(Parser(Lexer("contains_str -> \"closed\" -> \"the bridge is colsed, yes\"").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_string_seaarching_index_of_string_exists():
+    result,env = run_program(Parser(Lexer("index_of_str -> \"bridge\" -> \"central bridge\"").tokenize()).parse_program(), {})
+    assert result == 8
+
+def test_advanced_string_seaarching_index_of_string_does_not_exist():
+    result, env = run_program(Parser(Lexer("index_of_str -> \"missing\" -> \"central bridge\"").tokenize()).parse_program(), {})
+    assert result == None
+
+def test_advanced_string_transformations_replace():
+    result, env = run_program(Parser(Lexer("replace -> \"north\" -> \"south\" -> \"traffic to north road\"").tokenize()).parse_program(), {})
+    assert result == "traffic to south road"
+
+def test_advanced_string_transformations_repeat():
+    result, env = run_program(Parser(Lexer("repeat -> 13 -> \"ab\"").tokenize()).parse_program(), {})
+    assert result == "ababababababababababababab"
+
+def test_advanced_string_transformation_chunks():
+    result, env = run_program(Parser(Lexer("chunks -> 3 -> \"abcdefghij\"").tokenize()).parse_program(), {})
+    assert result == ["abc", "def", "ghi","j"]
+
+def test_advanced_string_transformation_slice():
+    result, env = run_program(Parser(Lexer("slice -> 2 -> 5 -> \"central bridge\"").tokenize()).parse_program(), {})
+    assert result == "ntr"
+
+def test_advanced_string_errors_repeat():
+    with pytest.raises(Exception, match = "repeat needs a non-negative count"):
+        run_program(Parser(Lexer("repeat -> -14 -> \"thirteen\"").tokenize()).parse_program(), {})
+
+def test_advanced_string_errors_chunks():
+    with pytest.raises(Exception, match = "chunks needs a positive size"):
+        run_program(Parser(Lexer("chunks -> 0 -> \"thirteen\"").tokenize()).parse_program(), {})
+
+def test_advanced_string_errors_replace():
+    with pytest.raises(Exception, match = "replace needs a non-empty string being replaced"):
+        run_program(Parser(Lexer("replace -> \"\" -> \"x\" -> \"abc\"").tokenize()).parse_program(), {})
+
+def test_advanced_string_errors_ord():
+    with pytest.raises(Exception, match = "ord needs exactly one character"):
+        run_program(Parser(Lexer("ord -> \"fourteen\"").tokenize()).parse_program(), {})
+
+def test_advance_string_errors_chr():
+    with pytest.raises(Exception, match = "chr cannot convert that value"):
+        run_program(Parser(Lexer("chr -> (0 -1)").tokenize()).parse_program(), {})
+    
+def test_advance_string_partial_application():
+    result, env = run_program(Parser(Lexer("type -> (starts_with -> \"bridge\")").tokenize()).parse_program(), {})
+    assert result == "function"

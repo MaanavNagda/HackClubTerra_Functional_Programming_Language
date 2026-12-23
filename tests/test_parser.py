@@ -1,4 +1,4 @@
-#102/102 tests successfuly
+#118/118 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -755,3 +755,73 @@ def test_singleton_tuple_pattern_requries_comma():
 def test_duplicate_tuple_pattern_binding_rejected():
     with pytest.raises(Exception, match = "duplicate pattern binding"):
         Parser(Lexer("match pair{(x,x){x}, _{13}}").tokenize()).parse_program()
+
+
+
+#Parser tests on advanced string builtins
+#Following tests run on 23.12.26
+#All passed successfully on 23.12.26 @21.56
+def test_advanced_string_builtin_starts_with_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let starts_with = 14").tokenize()).parse_program()
+
+def test_advanced_string_builtin_ends_with_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let ends_with = 13").tokenize()).parse_program()
+
+def test_advanced_string_builtin_contains_str_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let contains_str = 11").tokenize()).parse_program()
+
+def test_advanced_string_builtin_replace_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let replace = 12").tokenize()).parse_program()
+
+def test_advanced_string_builtins_chars_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let chars = 16").tokenize()).parse_program()
+
+def test_advanced_string_builtins_chunks_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let chunks = 8").tokenize()).parse_program()
+
+def test_advanced_string_builtins_repeat_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let repeat = 14").tokenize()).parse_program()
+
+def test_advanced_string_builtins_slice_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let slice = 13").tokenize()).parse_program()
+
+def test_advanced_string_builtins_index_of_str_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let index_of_str = 11").tokenize()).parse_program()
+
+def test_advanced_string_builtins_capitalise_reservedD():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let capitalise = 12").tokenize()).parse_program()
+
+def test_advanced_string_builtins_title_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let title = 16").tokenize()).parse_program()
+
+def test_advanced_string_builtins_is_alpha_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let is_alpha = 8").tokenize()).parse_program()
+
+def test_advanced_string_builtins_is_digit_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let is_digit = 14").tokenize()).parse_program()
+
+def test_advanced_string_builtins_is_space_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let is_space = 13").tokenize()).parse_program()
+
+def test_advanecd_string_builtins_ord_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let ord = 11").tokenize()).parse_program()
+
+def test_advanced_string_builtins_chr_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let chr = 12").tokenize()).parse_program()
+

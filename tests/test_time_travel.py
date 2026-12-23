@@ -1,4 +1,4 @@
-#36/36 tests passed successfully
+#37/37 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -476,3 +476,18 @@ def test_let_spec_trace_preserves_winner_events():
     assert trace[-1][0] == "halt"
     assert trace[-1][1] == 13
     assert any(event["kind"] == "winner" and event["label"] == "good" for event in trace[-1][2]["<spec_events>"])
+
+
+#Time travel tests on advanced_string_builtins
+#Following tests run on 23.12.26
+#All passed successfully on 23.12.26 @21.56
+def test_advanced_string_trace_determinism():
+    trace = run_stepped(Parser(Lexer("replace -> \"north\" -> \"south\" -> \"traffic to north road\"").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert "result:" in format_state(trace[-1])
+    assert trace[-1][0] == "halt"
+    assert trace[-1][1] == "traffic to south road"
+    second_trace= run_stepped(Parser(Lexer("replace -> \"north\" -> \"south\" -> \"traffic to north road\"").tokenize()).parse_program(), {})
+    assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]
