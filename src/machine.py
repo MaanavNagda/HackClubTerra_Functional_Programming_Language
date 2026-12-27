@@ -318,9 +318,13 @@ def step(control, env, kont):
                     env2 = {**frame.savedEnv}
                     env2.update(bindings)
 
-                    #effects committed while calculating the target must not be forgotten
+                    #Spec metadata created while calculating the target must not be forgotten when the successful arm starts
                     if "<effects>" in env:
-                        env2["<effects>"] = env["<effects>"]
+                        env2["<effects>"]= env["<effects>"]
+                    if "<contest>" in env:
+                        env2["<contest>"] = env["<contest>"]
+                    if "<spec_events>" in env:
+                        env2["<spec_events>"] = env["<spec_events>"]
                     return Body(arm.body), env2, kont
             raise Exception(f"no matching pattern")
 
