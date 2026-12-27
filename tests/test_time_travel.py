@@ -1,4 +1,4 @@
-#37/37 tests passed successfully
+#38/38 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -490,4 +490,20 @@ def test_advanced_string_trace_determinism():
     assert trace[-1][0] == "halt"
     assert trace[-1][1] == "traffic to south road"
     second_trace= run_stepped(Parser(Lexer("replace -> \"north\" -> \"south\" -> \"traffic to north road\"").tokenize()).parse_program(), {})
+    assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]
+
+
+
+#Time travel tests on advanced maths builtins
+#Following tests run on 27.12.26
+#All passed successfully on 27.12.26 @20.08
+def test_advanced_maths_builtins_trace_determinism():
+    trace = run_stepped(Parser(Lexer("clamp -> 11 -> 14 -> 8").tokenize()).parse_program(), {})
+    for state in trace:
+        out = format_state(state)
+        assert "control:" in out and "kont:" in out and "env:" in out
+    assert "result:" in format_state(trace[-1])
+    assert trace[-1][0] == "halt"
+    assert trace[-1][1] == 11
+    second_trace = run_stepped(Parser(Lexer("clamp -> 11 -> 14 -> 8").tokenize()).parse_program(), {})
     assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]

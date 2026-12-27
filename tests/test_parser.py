@@ -1,4 +1,4 @@
-#118/118 tests successfuly
+#147/147 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -825,3 +825,123 @@ def test_advanced_string_builtins_chr_is_reserved():
     with pytest.raises(Exception, match = "already bound"):
         Parser(Lexer("let chr = 12").tokenize()).parse_program()
 
+
+
+#Parser tests on advanced maths builtins
+#Following tests run on 27.12.26
+#All passed successfully on 27.12.26 @20.08
+def test_advanced_maths_builtins_round_is_resreved():
+    with pytest.raises(Exception, match="already bound"):
+        Parser(Lexer("let round =14").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_trunc_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let trunc = 13").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_sign_is_resreved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let sign = 11").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_exp_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let exp = 12").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_log_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let log = 16").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_log2_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let log2 = 8").tokenize()).parse_program()
+
+def test_advaned_maths_builtins_log10_is_resrved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let log10 = 14").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_ln_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let ln = 13").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_sin_is_resreved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let sin = 11").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_cos_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let cos = 12").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_tan_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let tan = 16").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_sec_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let sec = 8").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_csc_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let csc = 14").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_cot_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let cot = 13").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_asin_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let asin = 11").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_acos_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let acos = 12").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_atan_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let atan = 16").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_asec_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let asec = 8").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_acsc_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let acsc = 14").tokenize()).parse_program()
+
+def test_Advancde_maths_buitlins_acot_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let acot = 13").tokenize()).parse_program()
+
+def test_advanced_Maths_builtins_sinh_is_resreved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let sinh = 11").tokenize()).parse_program()
+
+def test_Advaacned_maths_builtins_cosh_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let cosh = 12").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_tanh_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let tanh = 16").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_gcd_is_resevred():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let gcd = 8").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_lcm_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let lcm = 14").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_clamp_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let clamp = 13").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_factorial_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let factorial  = 11").tokenize()).parse_program()
+
+def test_advacned_maths_builtins_is_nan_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let is_nan = 12").tokenize()).parse_program()
+
+def test_advanced_maths_builtins_is_inf_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let is_inf = 16").tokenize()).parse_program()

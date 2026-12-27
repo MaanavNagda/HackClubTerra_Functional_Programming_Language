@@ -1,4 +1,4 @@
-#99/99 tests passed successfully
+#105/105 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -641,3 +641,37 @@ def test_advance_string_unary_oracle_index_of_str():
     source = "index_of_str -> \"bridge\" -> \"central bridge\""
     assert run_machine(source)[0] == run(source)[0]
     assert run_machine(source)[0] == 8
+
+
+#Oracle tests on advanced maths builtins
+#Following tests run on 27.12.26
+#All passed successfully on 27.12.26 @20.08
+def test_advanced_maths_builtins_curried_log():
+    source = "log -> 2 -> 16"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 4.0
+
+def test_advanced_maths_biultins_curried_gcd():
+    source = "gcd -> 14 -> 12"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 2
+
+def test_advanced_maths_builtins_curried_clamp():
+    source = "clamp -> 11 -> 14 -> 16"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 14
+
+def test_advanced_maths_builtins_round():
+    source = "round -> 13.5"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 14
+
+def test_advanced_maths_builtins_cosh():
+    source = "cosh -> 0"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == 1.0
+
+def test_advanced_maths_builtins_acot():
+    source = "acot -> 0"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == pytest.approx(maths.pi/2)

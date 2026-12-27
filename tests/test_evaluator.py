@@ -1,4 +1,4 @@
-#311/311 tests successfuly
+#359/359 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1447,3 +1447,199 @@ def test_advance_string_errors_chr():
 def test_advance_string_partial_application():
     result, env = run_program(Parser(Lexer("type -> (starts_with -> \"bridge\")").tokenize()).parse_program(), {})
     assert result == "function"
+
+
+#Evaluator tests on advanced maths builtins
+#Following tests run on 27.12.26 
+#All passed successfully on 27.12.26 @20.08
+def test_advanced_maths_numeric_unary_builtins_round_1():
+    result, env = run_program(Parser(Lexer("round -> 13.73").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_advanced_maths_numeric_unary_builtin_round_hald():
+    result, env = run_program(Parser(Lexer("round -> 11.5").tokenize()).parse_program(), {})
+    assert result == 12
+
+def test_advanced_maths_numeric_unary_builtins_round_down():
+    result, nev = run_program(Parser(Lexer("round -> 14.143").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_advanced_maths_numeric_unary_builtins_trunc():
+    result, env = run_program(Parser(Lexer("trunc -> 13.73").tokenize()).parse_program(), {})
+    assert result == 13
+
+def test_advanced_maths_numeric_unary_builtins_sign_positve():
+    result, env = run_program(Parser(Lexer("sign -> 11").tokenize()).parse_program(), {})
+    assert result == 1
+
+def test_advanced_maths_Numeric_unary_builtins_sign_negative():
+    result, env =run_program(Parser(Lexer("sign -> -11").tokenize()).parse_program(), {})
+    assert result == -1
+
+def test_advanced_maths_numeric_unary_builtins_sign_zero():
+    result, env = run_program(Parser(Lexer("sign -> 0").tokenize()).parse_program(), {})
+    assert result == 0
+
+def test_advanecd_maths_mumeric_unary_builtins_exp():
+    result, env = run_program(Parser(Lexer("exp -> 0").tokenize()).parse_program(), {})
+    assert result == 1.0
+
+def test_advanced_maths_numeric_unary_builtisn_factorial():
+    result, env = run_program(Parser(Lexer("factorial -> 11").tokenize()).parse_program(), {})
+    assert result == 39916800
+
+def test_advance_maths_builtins_log2():
+    result, nev = run_program(Parser(Lexer("log2 -> 16").tokenize()).parse_program(), {})
+    assert result == 4.0
+
+def test_advanced_maths_builtins_log10():
+    result, nev = run_program(Parser(Lexer("log10 -> 100000000").tokenize()).parse_program(), {})
+    assert result ==8.0
+
+def test_advanced_maths_builtins_ln():
+    result, nev = run_program(Parser(Lexer("ln -> 1").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advance_maths_builtins_is_nan_true():
+    result, nev = run_program(Parser(Lexer("is_nan -> (float -> \"nan\")").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_maths_builtins_is_nan_false():
+    result, env = run_program(Parser(Lexer("is_nan -> (float -> 14)").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_maths_buitlins_is_inf_true():
+    result, nev = run_program(Parser(Lexer("is_inf -> (float -> \"inf\")").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_maths_builtins_is_inf_false():
+    result, env = run_program(Parser(Lexer("is_inf -> 14").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_maths_builtins_trig_sin():
+    result, env = run_program(Parser(Lexer("sin -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_trig_cos():
+    result, env = run_program(Parser(Lexer("cos -> 0").tokenize()).parse_program(), {})
+    assert result == 1.0
+
+def test_advanced_maths_builtins_trig_tan():
+    result, env = run_program(Parser(Lexer("tan -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_trig_sec():
+    result, env = run_program(Parser(Lexer("sec -> 0").tokenize()).parse_program(), {})
+    assert result == 1.0
+
+def test_advanced_maths_builtins_trig_csc():
+    result, env = run_program(Parser(Lexer("csc -> 1").tokenize()).parse_program(), {})
+    assert result == pytest.approx(1.1883951058)
+
+def test_advanced_maths_builts_trig_cot():
+    result, env = run_program(Parser(Lexer("cot -> 1").tokenize()).parse_program(), {})
+    assert result == pytest.approx(0.6420926159)
+
+def test_advanced_maths_builtins_trig_sinh():
+    result, env = run_program(Parser(Lexer("sinh -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_trig_cosh():
+    result, env = run_program(Parser(Lexer("cosh -> 0").tokenize()).parse_program(), {})
+    assert result == 1.0
+
+def test_advanced_maths_builtins_trig_tanh():
+    result, evn = run_program(Parser(Lexer("tanh -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_arctrig_asin():
+    result, env = run_program(Parser(Lexer("asin -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_arctrig_acos():
+    result, env = run_program(Parser(Lexer("acos -> 1").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_arctrig_atan():
+    result, env = run_program(Parser(Lexer("atan -> 0").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_maths_builtins_arctrig_asec():
+    result, env = run_program(Parser(Lexer("asec -> 1").tokenize()).parse_program(), {})
+    assert result == 0.0
+
+def test_advanced_Maths_builtins_arctrig_acsc():
+    result, env = run_program(Parser(Lexer("acsc -> 1").tokenize()).parse_program(), {})
+    assert result == pytest.approx(maths.pi/2)
+
+def test_advanced_maths_builtins_arctrig_acot():
+    result, env = run_program(Parser(Lexer("acot -> 0").tokenize()).parse_program(), {})
+    assert result == pytest.approx(maths.pi/2)
+
+def test_advancedd_maths_builtins_curried_log():
+    result, env = run_program(Parser(Lexer("log -> 2 -> 16").tokenize()).parse_program(), {})
+    assert result == 4.0
+
+def test_advanced_maths_builting_curreid_gcd():
+    result, env = run_program(Parser(Lexer("gcd -> 14 -> 12").tokenize()).parse_program(), {})
+    assert result == 2
+
+def test_advancde_maths_builtins_curreied_lcm():
+    result, env = run_program(Parser(Lexer("lcm -> 12 -> 14").tokenize()).parse_program(), {})
+    assert result == 84
+
+def test_asdvacnce_maths_builtins_curried_clamp1():
+    result, env = run_program(Parser(Lexer("clamp -> 11 -> 14 -> 12").tokenize()).parse_program(), {})
+    assert result == 12
+
+def test_advancde_maths_builtins_curreid_clamp2():
+    result, env = run_program(Parser(Lexer("clamp -> 11 -> 14 -> 8").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_advanced_maths_builtins_curried_clamp3():
+    result, env = run_program(Parser(Lexer("clamp -> 11 -> 14 -> 16").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_advanced_maths_builtins_curried_clamp_type():
+    result, env = run_program(Parser(Lexer("type -> (clamp -> 11 -> 14)").tokenize()).parse_program(), {})
+    assert result == "function"
+
+def test_advanced_maths_builtins_sign_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("sign -> (float -> \"nan\")").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtin_log2_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("log2 -> 0").tokenize()).parse_program(), {})
+
+def test_advanced_Maths_builtins_factorial_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("factorial -> -14").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_csc_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("csc -> 0").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_cot_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("cot -> 0").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_asin_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("asin -> 14").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_asec_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("asec -> 0").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtis_log_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("log -> 2 -> 0").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_gcd_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("gcd -> 14.13 -> 11").tokenize()).parse_program(), {})
+
+def test_advanced_maths_builtins_clamp_error():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("clamp -> 14 -> 11 -> 12").tokenize()).parse_program(), {})

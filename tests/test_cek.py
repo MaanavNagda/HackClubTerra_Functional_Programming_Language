@@ -1,4 +1,4 @@
-#65/65 tests passed successfully
+#67/67 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -552,3 +552,15 @@ def test_machine_advanced_string_builtins_repeat():
 def test_machine_advanced_string_builtins_capitalise():
     result, env = run_program_machine(Parser(Lexer("capitalise -> \"hElLo\"").tokenize()).parse_program(), {})
     assert result == "Hello"
+
+
+#CEK machine only tests on advanced string builtins
+#Following tests run on 27.12.26
+#All passed successfully on 27.12.26 @20.08
+def test_machine_advanced_Maths_builtins_clamp():
+    result, env = run_program_machine(Parser(Lexer("clamp -> 11 -> 14 -> 8").tokenize()).parse_program(), {})
+    assert result == 11
+
+def test_machine_adavnced_maths_builtins_acot():
+    result, env = run_program_machine(Parser(Lexer("acot -> 0").tokenize()).parse_program(), {})
+    assert result == pytest.approx(maths.pi/2)
