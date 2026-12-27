@@ -1,4 +1,4 @@
-#38/38 tests passed successfully
+#39/39 tests passed successfully
 
 import math as maths
 from src.lexer import Lexer
@@ -506,4 +506,18 @@ def test_advanced_maths_builtins_trace_determinism():
     assert trace[-1][0] == "halt"
     assert trace[-1][1] == 11
     second_trace = run_stepped(Parser(Lexer("clamp -> 11 -> 14 -> 8").tokenize()).parse_program(), {})
+    assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]
+
+
+#Time travel tests on the reviewer flagged bug of MatchKont
+#Following tests run on 27.12.26
+#All tests passed successfully on 27.12.26 @20.48
+def test_match_spec_trace_preserved_contest_metadata():
+    trace = run_stepped(Parser(Lexer("match spec{bad{14/0}, good{#Success(\"closed\", 14)}}{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert trace[-1][0] == "halt"
+    assert trace[-1][1] == "closed"
+    assert "<contest>" in  trace[-1][2]
+    assert "<spec_events>" in trace[-1][2]
+    assert any(event["kind"] == "winner" and event["label"] == "good" for event in trace[-1][2]["<spec_events>"])
+    second_trace = run_stepped(Parser(Lexer("match spec{bad{14/0}, good{#Success(\"closed\", 14)}}{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
     assert [format_state(state) for state in trace] == [format_state(state) for state in second_trace]

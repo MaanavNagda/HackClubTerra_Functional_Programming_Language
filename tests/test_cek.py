@@ -1,4 +1,4 @@
-#67/67 tests passed successfully
+#68/68 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -564,3 +564,18 @@ def test_machine_advanced_Maths_builtins_clamp():
 def test_machine_adavnced_maths_builtins_acot():
     result, env = run_program_machine(Parser(Lexer("acot -> 0").tokenize()).parse_program(), {})
     assert result == pytest.approx(maths.pi/2)
+
+
+#CEK machine only tests on the reviewer flagged bug of MatchKont
+#Following tests run on 27.12.26
+#All tests passed successfully on 27.12.26 @20.48
+def test_machine_match_spec_preserves_contest_metadata():
+    result, env = run_program_machine(Parser(Lexer("match spec{bad{14/0}, good{#Success(\"closed\", 14)}}{#Success(message, _){message}, _{\"fallback\"}}").tokenize()).parse_program(), {})
+    assert result == "closed"
+    assert "<contest>" in env
+    assert "<spec_events>" in env
+    assert env["<contest>"][0][0] == "bad"
+    assert env["<contest>"][0][1] == "failed"
+    assert env["<contest>"][1][0] == "good"
+    assert env["<contest>"][1][1] == "won"
+    assert any(event["kind"] == "winner" and event["label"] == "good" for event in env["<spec_events>"])
