@@ -130,6 +130,41 @@ class Partial():
                 if right == 0:
                     raise Exception(f"division by 0 error")
                 return left % right
+
+        #log collects the base first, and the measured value second, keeping the measured value data-last
+        elif self.name == "log":
+            base = require_maths_number(newArgs[0], self.name)
+            value= require_maths_number(newArgs[1], self.name)
+            if base <= 0 or base == 1:
+                raise Exception(f"log needs a positve number that isn't one as its base")
+            if value <= 0:
+                raise Exception(f"log needs a positive number")
+            return maths.log(newArgs[1], newArgs[0])
+
+        #gcd and lcm are integer-only operaations
+        elif self.name == "gcd":
+            left = require_integer(newArgs[0], self.name)
+            right = require_integer(newArgs[1], self.name)
+            return maths.gcd(left, right)
+        elif self.name == "lcm":
+            left = require_integer(newArgs[0], self.name)
+            right = require_integer(newArgs[1], self.name)
+            return maths.lcm(left, right)
+
+        #clamp collects its bounds before the number so the number remains data last
+        elif self.name == "clamp":
+            low = require_maths_number(newArgs[0], self.name)
+            high = require_maths_number(newArgs[1], self.name)
+            value = require_maths_number(newArgs[2], self.name)
+            if low > high:
+                #You cannot just swap bounds round as that can signal bad data upstream (for example if health drops below a min rating, then a swap would be bad)
+                raise Exception(f"clamp needds low <= high")
+            if value > high:
+                return high
+            elif value <low:
+                return low
+            else:
+                return value
         #split and join both collect their separator first and their data second
         #This keeps the data-last style used by map and filter, so pipelines read naturally
         elif self.name == "split" or self.name == "join":
@@ -331,6 +366,10 @@ BUILTIN_ARITY = {"<map>": 2,
                  "min":2,
                  "max":2,
                  "mod":2,
+                 "log":2,
+                 "gcd":2,
+                 "lcm":2,
+                 "clamp":3,
                  "split": 2,
                  "join": 2,
                  "get":2,
@@ -367,6 +406,35 @@ BUILTINS = {"print": Builtin("print"),
              "min":Builtin("min"),
              "max": Builtin("max"),
              "mod":Builtin("mod"),
+             "round":Builtin("round"),
+             "trunc":Builtin("trunc"),
+             "sign":Builtin("sign"),
+             "exp":Builtin("exp"),
+             "log":Builtin("log"),
+             "log2":Builtin("log2"),
+             "log10":Builtin("log10"),
+             "ln":Builtin("ln"),
+             "sin":Builtin("sin"),
+             "cos":Builtin("cos"),
+             "tan":Builtin("tan"),
+             "sec":Builtin("sec"),
+             "csc":Builtin("csc"),
+             "cot":Builtin("cot"),
+             "asin":Builtin("asin"),
+             "acos":Builtin("acos"),
+             "atan":Builtin("atan"),
+             "asec":Builtin("asec"),
+             "acsc":Builtin("acsc"),
+             "acot":Builtin("acot"),
+             "sinh":Builtin("sinh"),
+             "cosh":Builtin("cosh"),
+             "tanh":Builtin("tanh"),
+             "lcm":Builtin("lcm"),
+             "gcd":Builtin("gcd"),
+             "clamp":Builtin("clamp"),
+             "factorial":Builtin("factorial"),
+             "is_nan":Builtin("is_nan"),
+             "is_inf":Builtin("is_inf"),
              "upper":Builtin("upper"),
              "lower":Builtin("lower"),
              "trim":Builtin("trim"),
@@ -490,6 +558,119 @@ def call_builtin(name, arg):
         return maths.floor(require_maths_number(arg, name))
     if name == "ceil":
         return maths.ceil(require_maths_number(arg, name))
+    #Advanced unary maths opeations reuse the numeric checker so booleans do not accidently count as numbers
+    if name =="round":
+        return round(require_maths_number(arg, name))
+    if name == "trunc":
+        return maths.trunc(require_maths_number(arg, name))
+    if name == "sign":
+        value = require_maths_number(arg, name)
+        if maths.isnan(value):
+            raise Exception(f"sign cannot use NaN")
+        if value >0:
+            return 1
+        elif value <0:
+            return -1
+        else:
+            return 0
+    if name == "exp":
+        try:
+            return maths.exp(require_maths_number(arg, name))
+        except OverflowError:
+            raise Exception(f"{name} cannot compute that value")
+    if name == "log2":
+        value = require_maths_number(arg, name)
+        if value <= 0:
+            raise Exception(f"{name} needs a positive number")
+        else:
+            return maths.log2(value)
+    if name == "log10":
+        value = require_maths_number(arg,name)
+        if value <= 0:
+            raise Exception(f"{name} needs a positive number")
+        else:
+            return maths.log10(value)
+    if name == "ln":
+        value = require_maths_number(arg, name)
+        if value <= 0:
+            raise Exception(f"{name} needs a positive number")
+        else:
+            return maths.log(value)
+    if name == "factorial":
+        value = require_integer(arg, name)
+        if value <0:
+            raise Exception(f"{name} needs a non-negative integer")
+        else:
+            return maths.factorial(value)
+    if name == "is_nan":
+        if isinstance(arg, float) and maths.isnan(arg):
+            return True
+        else:
+            return False
+    if name == "is_inf":
+        if isinstance(arg, float) and maths.isinf(arg):
+            return True
+        else:
+            return False
+    if name == "sin":
+        return maths.sin(require_maths_number(arg, name))
+    if name == "cos":
+        return maths.cos(require_maths_number(arg, name))
+    if name == "tan":
+        return maths.tan(require_maths_number(arg, name))
+    if name == "sec":
+        value = maths.cos(require_maths_number(arg, name))
+        if value == 0:
+            raise Exception(f"sec is undefined for that value")
+        else:
+            return 1/value
+    if name == "csc":
+        value = maths.sin(require_maths_number(arg, name))
+        if value == 0:
+            raise Exception(f"csc is undefined for that value")
+        else:
+            return 1/value
+    if name == "cot":
+        value = maths.tan(require_maths_number(arg, name))
+        if value == 0:
+            raise Exception(f"cot is undefined for that value")
+        else:
+            return 1/value
+    if name == "sinh":
+        return maths.sinh(require_maths_number(arg, name))
+    if name == "cosh": 
+        return maths.cosh(require_maths_number(arg, name))
+    if name == "tanh":
+        return maths.tanh(require_maths_number(arg, name))
+    if name == "asin":
+        value = require_maths_number(arg, name)
+        if value <-1 or value >1:
+            raise Exception(f"asin needs a value between 1 and -1")
+        else:
+            return maths.asin(value)
+    if name == "acos":
+        value = require_maths_number(arg, name)
+        if value <-1 or value >1:
+            raise Exception(f"acos needs a value between 1 and -1")
+        else:
+            return maths.acos(value)
+    if name == "atan":
+        return maths.atan(require_maths_number(arg, name))
+    if name == "asec":
+        value = require_maths_number(arg, name)
+        if not (value>=1 or value <=-1):
+            raise Exception(f"asec needs a value greater than 1 or less than minus 1")
+        else:
+            return maths.acos(1/value)
+    if name == "acsc":
+        value= require_maths_number(arg, name)
+        if not(value >=1 or value <= -1):
+            raise Exception(f"acsc needs a value greater than 1 or less than minus 1")
+        else:
+            return maths.asin(1/value)
+    if name == "acot":
+        value = require_maths_number(arg, name)
+        return maths.atan2(1, value)
     #The unary string builtins finish immediately because  they do not need partial application
     if name == "upper":
         return require_string(arg, name).upper()
