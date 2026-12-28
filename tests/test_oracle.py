@@ -1,4 +1,4 @@
-#105/105 tests passed successfully
+#112/112 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -675,3 +675,42 @@ def test_advanced_maths_builtins_acot():
     source = "acot -> 0"
     assert run_machine(source)[0] == run(source)[0]
     assert run_machine(source)[0] == pytest.approx(maths.pi/2)
+
+
+#Oracle tests on advanced list builtins
+#Following tests run on 28.12.26 
+#All passed successfully on 28.12.26 @01.20
+def test_advanced_list_curried__builtins_oracle_take():
+    source = "take -> 2 -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [14,13]
+
+def test_advacned_list_curried_builtins_oracle_isnert():
+    source = "insert -> 1 -> 12 -> [14,13,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [14,12,13,11]
+
+def test_advanced_list_curried_builtins_oracle_zipe():
+    source = "zip -> [13,14] -> [\"north\", \"bridge\"]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [[13, "north"], [14,"bridge"]]
+
+def test_advacned_lsit_curried_builtins_oralce_partition():
+    source = "partition -> (fn(x){x>13}) -> [14,11]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [[14],[11]]
+
+def test_advanced_list_builtins_unary_oracle_sort():
+    source = "sort -> [14,11,13]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [11,13,14]
+
+def test_Advaance_list_builtins_unary_oracle_concat():
+    source = "concat -> [[14], [13,[11]]]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [14,13,[11]]
+
+def test_advanced_lsit_builtins_unary_oracle_enumerate():
+    source = "enumerate -> [\"north\", \"central\"]"
+    assert run_machine(source)[0] == run(source)[0]
+    assert run_machine(source)[0] == [[0, "north"], [1,"central"]]

@@ -1,4 +1,4 @@
-#68/68 tests passed successfully
+#70/70 tests passed successfully
 #Full test suite reran on 15.11.26 @10.43, all passed successfully
 
 import math as maths
@@ -579,3 +579,17 @@ def test_machine_match_spec_preserves_contest_metadata():
     assert env["<contest>"][1][0] == "good"
     assert env["<contest>"][1][1] == "won"
     assert any(event["kind"] == "winner" and event["label"] == "good" for event in env["<spec_events>"])
+
+
+
+#CEK machine only tests on advanced list builtins
+#Following tests run on 28.12.26 
+#All passed successfully on 28.12.26 @01.20
+def test_machine_advanced_list_builtins_zip():
+    result, env = run_program_machine(Parser(Lexer("zip -> [14,13,11] -> [\"north\", \"central\"]").tokenize()).parse_program(), {})
+    assert result == [[14,"north"],[13,"central"]]
+
+def test_machine_advanced_list_builtins_parittion():
+    result, env = run_program_machine(Parser(Lexer("partition -> (fn(x){x>13}) -> [14,11,13,16]").tokenize()).parse_program(), {})
+    assert result == [[14,16],[11,13]]
+

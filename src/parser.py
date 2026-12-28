@@ -84,6 +84,22 @@ RESERVED = {"print",
             "set",
             "init",
             "absolute",
+            "take",
+            "drop",
+            "insert",
+            "remove_at",
+            "contains",
+            "index_of",
+            "sort",
+            "range",
+            "concat",
+            "zip",
+            "any",
+            "all",
+            "find",
+            "flat_map",
+            "partition",
+            "enumerate"
             }
 
 #names that only exist as x.names, never as plain -> or |>

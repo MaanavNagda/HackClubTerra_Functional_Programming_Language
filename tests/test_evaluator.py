@@ -1,4 +1,4 @@
-#359/359 tests successfuly
+#397/397 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -1643,3 +1643,160 @@ def test_advanced_maths_builtins_gcd_error():
 def test_advanced_maths_builtins_clamp_error():
     with pytest.raises(Exception):
         run_program(Parser(Lexer("clamp -> 14 -> 11 -> 12").tokenize()).parse_program(), {})
+
+
+#Evaluator tests on advanced list builtins
+#Following tests run on 28.12.26 
+#All passed successfully on 28.12.26 @01.20
+def test_advanced_list_positional_builtins_take():
+    result, env = run_program(Parser(Lexer("take -> 2 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,13]
+
+def test_advanced_list_positional_builtins_drop():
+    result, nev = run_program(Parser(Lexer("drop -> 2 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [11]
+
+def test_advanced_list_position_builtins_insert():
+    result, env = run_program(Parser(Lexer("insert -> 1 -> 12 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,12,13,11]
+
+def test_advacned_list_posittional_builtins_insert_end():
+    result, env = run_program(Parser(Lexer("insert -> 3 -> 12 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,13,11,12]
+
+def test_advanved_list_positional_builtins_remove_at():
+    result, env = run_program(Parser(Lexer("remove_at -> 1 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,11]
+
+def test_advanced_list_positional_builtins_remove_at_end():
+    result, env = run_program(Parser(Lexer("remove_at -> -1 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == [14,13]
+
+def test_advanced_list_membership_builtins_contains_true():
+    result, env = run_program(Parser(Lexer("contains -> 13 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_Advnaced_list_membership_builtins_contains_false():
+    result, env = run_program(Parser(Lexer("contains -> 12 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_list_membership_builtins_index_of_exists():
+    result, env = run_program(Parser(Lexer("index_of -> 11 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == 2
+
+def test_advanced_list_membership_builtins_index_of_non_existing():
+    result, env= run_program(Parser(Lexer("index_of -> 12 -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == None
+
+def test_advanced_list_membership_builtins_sort_niumbers():
+    result, env = run_program(Parser(Lexer("sort -> [14,11,13]").tokenize()).parse_program(), {})
+    assert result == [11,13,14]
+
+def test_advanced_list_membership_builtins_sort_strign():
+    result, env = run_program(Parser(Lexer("sort -> [\"north\", \"bridge\", \"central\"]").tokenize()).parse_program(), {})
+    assert result == ["bridge", "central", "north"]
+
+def test_advanced_list_membership_builtins_range_low_high():
+    result, env = run_program(Parser(Lexer("range -> 11 -> 14").tokenize()).parse_program(), {})
+    assert result == [11,12,13]
+
+def test_advanced_list_Membership_builtins_range_high_low():
+    result, env = run_program(Parser(Lexer("range -> 14 -> 11").tokenize()).parse_program(), {})
+    assert result == []
+
+def test_advanced_list_Membership_builtins_range_fractional():
+    result, env = run_program(Parser(Lexer("range -> 11.5 -> 14").tokenize()).parse_program(), {})
+    assert result == [11.5,12.5,13.5]
+
+def test_advanced_list_membership_builtins_concat():
+    result, env = run_program(Parser(Lexer("concat -> [[14], [13, [11]]]").tokenize()).parse_program(), {})
+    assert result == [14,13,[11]]
+
+def test_advanced_list_membership_builtins_zip():
+    result, env = run_program(Parser(Lexer("zip -> [14,13] -> [\"North\", \"central\"]").tokenize()).parse_program(), {})
+    assert result == [[14, "North"], [13, "central"]]
+
+def test_advance_list_membership_builtins_enumeratre():
+    result, env = run_program(Parser(Lexer("enumerate -> [\"north\",\"bridge\"]").tokenize()).parse_program(), {})
+    assert result == [[0,"north"], [1, "bridge"]]
+
+def test_advanced_list_higher_order_builtins_any_true():
+    result, env = run_program(Parser(Lexer("any -> (fn(x){x>13}) -> [11,14]").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_list_hiher_order_builtins_any_false():
+    result, env = run_program(Parser(Lexer("any -> (fn(x){x>13}) -> [11,13]").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_lsit_higher_order_builtins_all_true():
+    result, env = run_program(Parser(Lexer("all -> (fn(x){x>11}) -> [14,13]").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advance_list_higher_order_builtins_all_false():
+    result, env = run_program(Parser(Lexer("all -> (fn(x){x>11}) -> [14,13,11]").tokenize()).parse_program(), {})
+    assert result == False
+
+def test_advanced_list_higher_order_builtins_all_empty_list():
+    result, env = run_program(Parser(Lexer("all -> fn(x){x>11} -> []").tokenize()).parse_program(), {})
+    assert result == True
+
+def test_advanced_list_higher_order_buitlins_find_exists():
+    result, env = run_program(Parser(Lexer("find -> (fn(x){x>13}) -> [13,14,16]").tokenize()).parse_program(), {})
+    assert result == 14
+
+def test_advanced_list_higher_order_builtins_find_not_exists():
+    result, env = run_program(Parser(Lexer("find -> (fn(x){x<11}) -> [11,12,13,14]").tokenize()).parse_program(), {})
+    assert result == None
+
+def test_addvanced_list_hihger_order_builtins_flat_map():
+    result, nev = run_program(Parser(Lexer("flat_map -> (fn(x){[x,x]}) -> [14,13]").tokenize()).parse_program(), {})
+    assert result == [14,14,13,13]
+
+def test_Advanced_list_higher_order_buitlins_partiion():
+    result, env = run_program(Parser(Lexer("partition -> (fn(x){x>13}) -> [14,11,13,16]").tokenize()).parse_program(), {})
+    assert result == [[14,16], [11,13]]
+
+def test_advance_list_inputs_are_not_mutated():
+    result, env = run_program(Parser(Lexer("let xs = [14,13,11]\nlet inserted = insert -> 1 -> 16 -> xs\nlet removed = remove_at -> 0 -> xs\n let taken = take -> 2 -> xs\n xs").tokenize()).parse_program(), {})
+    assert result == [14,13,11]
+
+def test_advance_list_partial_application_take():
+    result, env = run_program(Parser(Lexer("type -> (take -> 2)").tokenize()).parse_program(), {})
+    assert result == "function"
+
+def test_advanced_list_partal_application_inser():
+    result, env = run_program(Parser(Lexer("type -> (insert -> 1 -> 12)").tokenize()).parse_program(), {})
+    assert result == "function"
+
+def test_advanced_list_builtins_errors_sort():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("sort -> [14,\"North\", \"central\"]").tokenize()).parse_program(), {})
+
+def test_advanced_list_builtins_errors_concat():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("concat -> [14,13]").tokenize()).parse_program(), {})
+
+def test_advanced_list_builtins_errors_take():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("take -> -1 -> [14]").tokenize()).parse_program(), {})
+
+def test_advanced_list_builtins_errors_insert():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("insert -> 14 -> 16 -> [11,13]").tokenize()).parse_program(), {})
+
+def test_advancedd_list_builtins_errors_remove_at():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("remove_at -> 14 ->[11,13]").tokenize()).parse_program(), {})#
+
+def test_advanced_llis_builtins_errors_range():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("range -> true -> 14").tokenize()).parse_program(), {})
+
+def test_advanced_list_builtins_errors_zip():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("zip -> 14 -> [13]").tokenize()).parse_program(), {})
+
+def test_advanacde_list_builtins_errors_flat_map():
+    with pytest.raises(Exception):
+        run_program(Parser(Lexer("flat_map -> (fn(x){x}) -> [14]").tokenize()).parse_program(), {})
+

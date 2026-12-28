@@ -1,4 +1,4 @@
-#147/147 tests successfuly
+#163/163 tests successfuly
 #Full test suite reran on 15.11.26 @10.43, 98 passed successfully, 4 (test_let_sequence, test_line_commit, test_comment_only_line, test_token_positions) failed, tests need updating because of the newline fix.
 #Full test suite reran on 15.11.26 @11.02, all passed successfully
 
@@ -945,3 +945,71 @@ def test_advacned_maths_builtins_is_nan_is_reserved():
 def test_advanced_maths_builtins_is_inf_is_reserved():
     with pytest.raises(Exception, match = "already bound"):
         Parser(Lexer("let is_inf = 16").tokenize()).parse_program()
+
+
+#Parser tests on advanced list builtins
+#Following tests run on 28.12.26 
+#All passed successfully on 28.12.26 @01.20
+def test_advanced_list_builtins_take_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let take = 14").tokenize()).parse_program()
+
+def test_advanced_list_builtins_drop_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let drop = 13").tokenize()).parse_program()
+
+def test_advanced_list_builtins_insert_is_reserevd():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let insert = 11").tokenize()).parse_program()
+
+def test_advanced_list_builtins_remove_at_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let remove_at = 12").tokenize()).parse_program()
+
+def test_advanced_list_builtins_contains_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let contains = 16").tokenize()).parse_program()
+
+def test_advanced_lsit_builtins_index_of_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let index_of = 8").tokenize()).parse_program()
+
+def test_advanced_list_builtins_sort_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let sort = 14").tokenize()).parse_program()
+
+def test_advanced_list_builtins_range_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let range = 13").tokenize()).parse_program()
+
+def test_advacned_list_builtings_concat_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let concat = 11").tokenize()).parse_program()
+
+def test_advacned_list_builtins_zip_is_resrevd():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let zip = 12").tokenize()).parse_program()
+
+def test_advacned_list_builtins_any_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let any = 16").tokenize()).parse_program()
+
+def test_advanced_list_buitlins_all_is_resrevd():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let all = 8").tokenize()).parse_program()
+
+def test_advanced_list_buitlins_find_is_resreved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let find = 14").tokenize()).parse_program()
+
+def test_advanced_list_builtins_flat_map_is_resreved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let flat_map = 13").tokenize()).parse_program()
+
+def test_advance_list_builtins_partition_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let partition= 11").tokenize()).parse_program()
+
+def test_adavnaced_list_builtins_enumeratre_is_reserved():
+    with pytest.raises(Exception, match = "already bound"):
+        Parser(Lexer("let enumerate = 12").tokenize()).parse_program()

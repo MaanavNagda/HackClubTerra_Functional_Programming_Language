@@ -191,6 +191,135 @@ class Partial():
             if index >= len(items) or index < 0 -len(items):
                 raise Exception(f"get index out of range")
             return items[index]
+
+        #take and drop collect theior coutn first so the list remains data-last
+        #Negative counts are rejected becasue "first negative n elemetns" has no useful meaning
+        elif self.name == "take" or self.name == "drop":
+            count = require_integer(newArgs[0], self.name)
+            items = require_list(newArgs[1], self.name)
+            if count < 0:
+                raise Exception(f"{self.name} needs a non-negative count")
+            if self.name == "take":
+                newList = items[:count]
+                return newList
+            else:
+                newList = items[count:]
+                return newList
+
+        #Insert recieves the position and value before the list so the list remains data last
+        #Negative positions count from the end, and len(itmes) is allowed for appending
+        elif self.name == "insert":
+            index = require_integer(newArgs[0], self.name)
+            value= newArgs[1]
+            items= require_list(newArgs[2], self.name)
+            position = index
+            if position < 0:
+                position += len(items)
+            if position < 0  or position > len(items):
+                raise Exception(f"insert index out of range")
+            return items[:position] + [value] + items[position:]
+
+        #remove at matches get by allowing negative indexes to count from the end
+        elif self.name == "remove_at":
+            index = require_integer(newArgs[0], self.name)
+            items = require_list(newArgs[1], self.name)
+            position = index
+            if position <0:
+                position += len(items)
+            if position < 0 or position >= len(items):
+                raise Exception(f"remove_at index out of range")
+            return items[:position] + items[position+1:]
+
+        #contains and index_of collect the searched value first so the list rmains data-last
+        elif self.name == "contains":
+            value= newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            if value in items:
+                return True
+            else:
+                return False
+        elif self.name == "index_of":
+            value = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            index = 0
+            for item in items:
+                if item == value:
+                    return index
+                index += 1
+            return None
+
+        #range ascends in steps of one and excludes the end value
+        #it is numeric rather than integer-only, so fractional parts may be used
+        elif self.name == "range":
+            start = require_maths_number(newArgs[0], self.name)
+            end = require_maths_number(newArgs[1], self.name)
+            result = []
+            current = start
+            while current < end:
+                result.append(current)
+                current += 1
+            return result
+
+        #zip stops at the shorter list becasue otherwise some pairs would contain an undefined value
+        elif self.name == "zip":
+            left = require_list(newArgs[0],self.name)
+            right= require_list(newArgs[1], self.name)
+            result = []
+            index = 0
+            while index < len(left) and index < len(right):
+                result.append([left[index], right[index]])
+                index += 1
+            return result
+
+        #any and all short-circuit as soon as their final answer is nkown
+        #The function is collected first and the list second, mathcing map and filter.
+        elif self.name == "any":
+            fn = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            for item in items:
+                if call_value(fn, item):
+                    return True
+            return False
+        elif self.name == "all":
+            fn = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            for item in items:
+                if not call_value(fn, item):
+                    return False
+            return True
+        elif self.name == "find":
+            fn = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            for item in items:
+                if call_value(fn, item):
+                    return item
+            return None
+
+        #flat map flatted exactly one leve, so every mapped result must iteself be a list
+        elif self.name == "flat_map":
+            fn = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            result = []
+            for item in items:
+                mapped = call_value(fn, item)
+                if not isinstance(mapped, list):
+                    raise Exception(f"flat_map function must return lists")
+                result.extend(mapped)
+            return result
+
+        #partition preserved the original order independently in both output lists
+        elif self.name == "partition":
+            fn = newArgs[0]
+            items = require_list(newArgs[1], self.name)
+            matching = []
+            non_matching = []
+            for item in items:
+                if call_value(fn, item):
+                    matching.append(item)
+                else:
+                    non_matching.append(item)
+            return [matching, non_matching]
+
         #Search style string builtins collect the prefix, suffix, or substring first and text second
         elif self.name in ["starts_with", "ends_with", "contains_str", "index_of_str"]:
             part = require_string(newArgs[0], self.name)
@@ -382,6 +511,19 @@ BUILTIN_ARITY = {"<map>": 2,
                  "repeat":2,
                  "slice":3,
                  "index_of_str":2,
+                 "take":2,
+                 "drop":2,
+                 "insert":3,
+                 "remove_at":2,
+                 "contains":2,
+                 "index_of":2,
+                 "range":2,
+                 "zip":2,
+                 "any":2,
+                 "all":2,
+                 "find":2,
+                 "flat_map":2,
+                 "partition":2,
                  }
 
 
@@ -467,6 +609,22 @@ BUILTINS = {"print": Builtin("print"),
              "sum":Builtin("sum"),
              "get":Builtin("get"),
              "set":Builtin("set"),
+             "take":Builtin("take"),
+             "drop":Builtin("drop"),
+             "insert":Builtin("insert"),
+             "remove_at":Builtin("remove_at"),
+             "contains":Builtin("contains"),
+             "index_of":Builtin("index_of"),
+             "sort":Builtin("sort"),
+             "range":Builtin("range"),
+             "concat":Builtin("concat"),
+             "zip":Builtin("zip"),
+             "any":Builtin("any"),
+             "all":Builtin("all"),
+             "find":Builtin("find"),
+             "flat_map":Builtin("flat_map"),
+             "partition":Builtin("partition"),
+             "enumerate":Builtin("enumerate"),
              "type":Builtin("type"),
              "is_number":Builtin("is_number"),
              "is_int":Builtin("is_int"),
@@ -758,6 +916,47 @@ def call_builtin(name, arg):
             if item not in result:
                 result.append(item)
         return result
+
+    #sort accepts either one consistent numeric family or strings, but not a mixture
+    #<ixingf would make the orderingmeaningless, and would have a bunch of type errors
+    if name == "sort":
+        items = require_list(arg, name)
+        if items ==[]:
+            return items
+        saw_number = False
+        saw_string = False
+        for item in items:
+            if isinstance(item, str):
+                saw_string = True
+            elif (isinstance(item, float) or isinstance(item, int)) and not isinstance(item, bool):
+                saw_number = True
+            else:
+                raise Exception(f"sort needs a list of numbers or strings")
+        if saw_number and saw_string:
+            raise Exception(f"sort needs only numbers or only strings")
+        sorted_items = sorted(items)
+        return sorted_items
+
+    #concat flattens exactly one level, so nezted lists inside the inner lists remain intact
+    if name == "concat":
+        outer = require_list(arg, name)
+        result = []
+        for inner in outer:
+            if not isinstance(inner, list):
+                raise Exception(f"concat needs a list of lists")
+            result.extend(inner)
+        return result
+
+    #enumerate uses two-element lists so its pair representation matches zip
+    if name == "enumerate":
+        items = require_list(arg, name)
+        result = []
+        index = 0
+        for item in items:
+            result.append([index, item])
+            index +=1 
+        return result
+    
     #multi-arg builtins start partial application, the first call simply collects the argument
     if name in BUILTIN_ARITY:
         return Partial(name, (arg,))
