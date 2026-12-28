@@ -46,7 +46,11 @@ Currently, the amplitude, frequency, and phase instructions are comments, becasu
 - match expressions destructure values with constructor, variable, wildcard, and tuple patterns
 - Constructor patterns require the exact tag and field count, and the first matching arm runs
 - Tuples use (), (value, ) and (value1, value2) syntax. They are immutabel runtime values with structural equality and exact-arity tuple patterns
-- The advanced string builtins starts_with, ends_with, contains_str, replace, chars, chunks, repeat, slice, index_of_str, capitalise, title, is_alpha, is_digit, is_space, ord, and chr are implemented but untested
+- The advanced string builtins starts_with, ends_with, contains_str, replace, chars, chunks, repeat, slice, index_of_str, capitalise, title, is_alpha, is_digit, is_space, ord, and chr are implemented
+- Advanced maths builtins round, trunc, sign, exp, log, log2, log10, ln, sin, cos, tan, sec, csc, cot, asin, acos, atan, asec, acsc, acot, sinh, cosh,tanh, gcd, lcm, clamp, factorial, is_nan, is_inf are implmented
+- Advanced list builtins take, drop, insert, remove_at, contains, index_of, sort, range, concat, zip, any, all, find, flat_map, partition, and enumerate are implemented
+- List operations now return new lists rather than mutating their inputs
+- Speculative contest metadata is preserved when match expression directly matches a spec outcome, keeping contest reports and scheduler events available after successfuly pattern matching
 
 ## Timeline so far
 
@@ -138,3 +142,17 @@ Week 9:
 - Advanced string transformation builitns - replace (substitutes every occurence), chars(converts text to characters), chunks (splits fizxed sized pieces), repeat (repeats text), and slice (extracts a start/end section) have been implemented but are untested
 - Advanced string search builtins - starts_with (checks to see if text starts with a prefix), ends_with (checks to see if text ends with a suffix), contains_str (checks to see if text contains a substring), aand index_of_str (returns the first zero-based substring position or none when absent) have been implemented, but are untested
 - Advanced string classification and character builtins- capitalise (uppercases the first letter, lowercases the rest), title (capitalises the starting letter of each word), is_alpha (checks if a text is only letters), is_digit (checks if a text is only digits), is_space (checks if a text is only whitespace), ord (returns a character code), and chr (converts a code back to a character) have been implemented but are untested.
+
+
+Week 10:
+- Advanced string builtins are now fully tested across the naive evaluator, CEK machine, oracle comparisons, and deterministic time travel traces
+- Advanced general maths builtins - round (rounds to the nearest integer), trunc (removes the fractional part of a float), sign (returns 1, -1 or 0 based on the sign of the input), factorial (evaluates the factorial of the input), is_nan (checks for not a number), and is_inf (Checks for infinite values) are implemented and tested
+- Advanced exponential and logarithmic builtins - exp (raises e to a power), log (logarithm of a chosen base), log2 (logarithm specifcially of base 2), log10 (logarithm specfically of base 10), and ln (logarithm specifically of base e (also called natual log)) are implemented and tested
+- Advanced trigonometric builtins - sin (sine function), cos (cosine function), tan (tangent function), sec (secant function), csc (cosecant function), cot (cotangent function), asin (arcsin function), acos (arccos function), atan (arctan function), asec (arcsec function), acsc (arccosec fuction), acot (arccot function), sinh (hyberbolic sine function), cosh (hyperbolic cosine function) and tanh (hyperbolic tangent function) have been implemented and tested
+- Advanced integer and range maths builtins - gcd (finds the highest common factor between two numbers), lcm (finds the lowest common multiple of two numbers), and clamp (restricts a number inside bounds) are implemented and tested
+- Advanced list position builtins - take (keeps the first n elements), drop (removes the first n elements), insert (adds a value at a given index), and remove_at (removes the element at the given index) are implemented and tested
+- Advanced list search and ordering builtins - contains (checks whether a value exists), index_of (finds the position of the first matching item), sort (orders numbers or strings), and range (creates an scending numberic list of step 1 (works with floats and integers)) are implemented and tested
+- Advanced list combination builtins - concat (flaattens lists by one level), zip (pairs two lists together), and enumerate (adds positions to values) are implemented and tested
+- Advanced list functions builtins - any (checks whether at least one element matches), all (checks whether every element matches), find (returns the first match), flat_map (maps then flattens by one layer), and partition (splits matching from non-matching values) are implemented and tested
+- Flagged error with MatchKont (same bug as with LetKont) now fixed - matching directly on a spec outcome now preserves contest reports and scheduler events in the successful branch insteaad of dropping the branch timeline metadata
+- Initial implementation (non functioning) of advanced misc builtins
