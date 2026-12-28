@@ -155,4 +155,4 @@ Week 10:
 - Advanced list combination builtins - concat (flaattens lists by one level), zip (pairs two lists together), and enumerate (adds positions to values) are implemented and tested
 - Advanced list functions builtins - any (checks whether at least one element matches), all (checks whether every element matches), find (returns the first match), flat_map (maps then flattens by one layer), and partition (splits matching from non-matching values) are implemented and tested
 - Flagged error with MatchKont (same bug as with LetKont) now fixed - matching directly on a spec outcome now preserves contest reports and scheduler events in the successful branch insteaad of dropping the branch timeline metadata
-- Initial implementation (non functioning) of advanced misc builtins
+- Initial implementation (non functioning as not complete) of advanced misc builtins
