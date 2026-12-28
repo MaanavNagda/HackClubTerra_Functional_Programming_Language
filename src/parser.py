@@ -99,7 +99,15 @@ RESERVED = {"print",
             "find",
             "flat_map",
             "partition",
-            "enumerate"
+            "enumerate",
+            "repr",
+            "identity",
+            "const",
+            "apply",
+            "compose",
+            "compare",
+            "assert",
+            "error!",
             }
 
 #names that only exist as x.names, never as plain -> or |>
